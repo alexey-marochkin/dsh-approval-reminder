@@ -1,8 +1,8 @@
 {
   "name": "dsh-approval-reminder",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "type": "module",
-  "description": "在 DeepSeek Harness Web 中，当命令等待审批时通过 Windows 桌面通知提醒。",
+  "description": "Windows-уведомления в DeepSeek Harness Web, когда команда ждёт одобрения, агент задаёт вопрос или задача завершена. Русская локализация (форк In-clude/dsh-approval-reminder).",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -13,15 +13,18 @@
     "windows"
   ],
   "author": "In-clude",
+  "contributors": [
+    "alexey-marochkin (русская локализация)"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/In-clude/dsh-approval-reminder.git"
+    "url": "git+https://github.com/alexey-marochkin/dsh-approval-reminder.git"
   },
   "bugs": {
-    "url": "https://github.com/In-clude/dsh-approval-reminder/issues"
+    "url": "https://github.com/alexey-marochkin/dsh-approval-reminder/issues"
   },
-  "homepage": "https://github.com/In-clude/dsh-approval-reminder#readme",
+  "homepage": "https://github.com/alexey-marochkin/dsh-approval-reminder#readme",
   "engines": {
     "node": ">=20"
   },
@@ -40,9 +43,11 @@
     "icon.svg",
     "locale/en.json",
     "locale/zh.json",
+    "locale/ru.json",
     "scripts/check.mjs",
     "README.md",
     "README.en.md",
+    "README.zh.md",
     "LICENSE",
     "CHANGELOG.md"
   ],

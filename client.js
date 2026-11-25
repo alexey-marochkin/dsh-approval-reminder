@@ -89,6 +89,41 @@ window.__ModuleLoader__.load({
     };
 
     /**
+     * Russian dictionary. `@type` makes a missing or misspelled key a type
+     * error against the Chinese key set above.
+     * @type {typeof zh}
+     */
+    const ru = {
+      'notify.title': 'Требуется одобрение',
+      'notify.body': 'Инструмент {toolName} запрашивает запуск с повышенными правами',
+      'notify.session': 'Сессия: {title}',
+      'notify.untitled': 'Сессия без названия',
+      'notify.test.title': 'Уведомления об одобрении',
+      'notify.test.body': 'Канал уведомлений работает: когда команда будет ждать одобрения, напоминание появится здесь.',
+      'question.title': 'Требуется ваш выбор',
+      'question.body': 'Агент ждёт, пока вы выберете один из вариантов',
+      'section.nav': 'Уведомления',
+      'row.title': 'Уведомления об одобрении',
+      'row.description': 'Уведомлять только когда я не смотрю на эту страницу: Windows-уведомление появляется, когда команда ждёт одобрения или агент задаёт вопрос с вариантами ответа, а страница находится в фоне или без фокуса.',
+      'row.granted': 'Включено',
+      'row.default': 'Выключено',
+      'row.denied': 'Заблокировано браузером',
+      'row.unsupported': 'Уведомления недоступны',
+      'row.enable': 'Включить',
+      'row.test': 'Отправить тестовое уведомление',
+      'hint.denied': 'Разрешите уведомления для этого сайта в Edge (значок сайта слева в адресной строке → Разрешения), затем обновите страницу.',
+      'hint.unsupported': 'Для настольных уведомлений нужен защищённый контекст (https или localhost) и браузер с их поддержкой.',
+      'done.title': 'Задача завершена',
+      'done.row.title': 'Уведомления о завершении задач',
+      'done.row.description': 'Уведомлять, когда сессия заканчивает работу (переходит в состояние простоя); также только когда я не смотрю на эту страницу.',
+      'sound.row.title': 'Глобальный звуковой сигнал',
+      'sound.row.description': 'Пока страница в фоне или без фокуса, каждое напоминание (одобрение, вопрос, завершение задачи) сопровождается двумя короткими сигналами, а настольное уведомление переводится в беззвучный режим, чтобы не прозвучать дважды; сигнал слышен, даже если Edge или Windows подавили уведомление. Когда вы смотрите на страницу, вместо него работает «Звуковой сигнал на странице» ниже.',
+      'sound.row.test': 'Прослушать сигнал',
+      'in-page.row.title': 'Звуковой сигнал на странице',
+      'in-page.row.description': 'Пока вы смотрите на страницу DSH, одобрения, вопросы и завершения задач тоже озвучиваются двумя короткими сигналами; завершения подчиняются переключателю «Уведомления о завершении задач».',
+    };
+
+    /**
      * Page and row styles. Colors come from the public theme tokens only, so
      * light and dark themes follow without overrides; the spacing and type sizes
      * copy an existing General-section row.
@@ -1037,7 +1072,7 @@ window.__ModuleLoader__.load({
      * @param {ClientPluginContext} ctx Client root context.
      */
     function apply(ctx) {
-      ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'approval-reminder: dictionaries');
+      ctx.effect(() => ctx.locale.register(NS, { zh, en, ru }), 'approval-reminder: dictionaries');
 
       const t = ctx.locale.bind(NS);
       /**

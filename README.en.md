@@ -1,6 +1,6 @@
 # dsh-approval-reminder
 
-**English** | [中文](README.md)
+[Русский](README.md) | **English** | [中文](README.zh.md)
 
 [![check](https://github.com/In-clude/dsh-approval-reminder/actions/workflows/check.yml/badge.svg)](https://github.com/In-clude/dsh-approval-reminder/actions/workflows/check.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -189,7 +189,7 @@ If neither sound nor popup appears, open the [debug switch](#using-it-and-testin
 | `client.js` | The browser bundle: notification channel + two kinds of reminder chime (global / in-page) + one notifications settings page (four rows) (core logic, first line `// @ts-check`) |
 | `index.js` | Host-half shell (makes the package an installable Loader entry) |
 | `cordis.patch.yml` | The bundle's Loader patch: inserts the `approval-reminder` row |
-| `locale/en.json`, `locale/zh.json` | Plugin card title and description |
+| `locale/en.json`, `locale/zh.json`, `locale/ru.json` | Plugin card title and description |
 | `icon.svg` | Plugin card icon |
 | `types/globals.d.ts` | Declarations for the loader's `require('react')` and `window.__ModuleLoader__` |
 | `types/dsh-client.d.ts` | Minimal local declarations of the DSH client contract (status snapshot, pending interaction, locale, slots) |
@@ -267,7 +267,7 @@ Listing requirements: `package.json` declares `dsh.bundle`, the repository is at
 
 ## Version and changelog
 
-Current version `0.7.1`. See [CHANGELOG.md](CHANGELOG.md); the project follows semantic versioning — behaviour changes bump minor, documentation-only changes do not bump the version.
+Current version `0.8.0` (since 0.8.0 the plugin also ships a Russian UI dictionary and a Russian README — see [README.md](README.md)). See [CHANGELOG.md](CHANGELOG.md); the project follows semantic versioning — behaviour changes bump minor, documentation-only changes do not bump the version.
 
 ## License
 
