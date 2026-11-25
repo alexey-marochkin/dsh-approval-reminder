@@ -2,6 +2,10 @@
 
 [Русский](README.md) | [English](README.en.md) | **中文**
 
+> 说明：本文件为上游原作者 In-clude 的中文原版 README（安装命令等链接指向上游仓库）。
+> 本仓库是带俄语本地化的分支 [alexey-marochkin/dsh-approval-reminder](https://github.com/alexey-marochkin/dsh-approval-reminder)，
+> 最新文档以[俄语版](README.md)和[英语版](README.en.md)为准。
+
 [![check](https://github.com/In-clude/dsh-approval-reminder/actions/workflows/check.yml/badge.svg)](https://github.com/In-clude/dsh-approval-reminder/actions/workflows/check.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)

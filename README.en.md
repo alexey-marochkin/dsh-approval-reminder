@@ -2,7 +2,7 @@
 
 [Русский](README.md) | **English** | [中文](README.zh.md)
 
-[![check](https://github.com/In-clude/dsh-approval-reminder/actions/workflows/check.yml/badge.svg)](https://github.com/In-clude/dsh-approval-reminder/actions/workflows/check.yml)
+[![check](https://github.com/alexey-marochkin/dsh-approval-reminder/actions/workflows/check.yml/badge.svg)](https://github.com/alexey-marochkin/dsh-approval-reminder/actions/workflows/check.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
 
@@ -98,14 +98,14 @@ What it does **not** do: it does not change outcomes, does not touch sandbox pol
 Pick one, on the machine that runs DSH:
 
 ```powershell
-# 1) From npm (the published version)
-dsh plugin --profile web add dsh-approval-reminder
-
-# 2) From GitHub (pnpm's GitHub shorthand)
-dsh plugin --profile web add In-clude/dsh-approval-reminder
-
-# 3) From a local directory (development)
+# 1) From a local directory (development / this fork)
 dsh plugin --profile web add "D:\path\to\dsh-approval-reminder"
+
+# 2) From GitHub (pnpm's GitHub shorthand) — this fork, with the Russian UI
+dsh plugin --profile web add alexey-marochkin/dsh-approval-reminder
+
+# 3) From npm (the published version of the original plugin)
+dsh plugin --profile web add dsh-approval-reminder
 ```
 
 ```text
@@ -256,7 +256,7 @@ Or disable / remove it from **Settings → Plugins**. Uninstalling removes the n
 
 ## Market listing
 
-The plugin reaches dsh-market through the [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) curated list (the market repository itself does not take plugin entries). The entry file is:
+The original plugin reaches dsh-market through the [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) curated list (the market repository itself does not take plugin entries). The entry file is:
 
 ```yaml
 # data/plugins/In-clude__dsh-approval-reminder.yml
@@ -268,6 +268,8 @@ Listing requirements: `package.json` declares `dsh.bundle`, the repository is at
 ## Version and changelog
 
 Current version `0.8.0` (since 0.8.0 the plugin also ships a Russian UI dictionary and a Russian README — see [README.md](README.md)). See [CHANGELOG.md](CHANGELOG.md); the project follows semantic versioning — behaviour changes bump minor, documentation-only changes do not bump the version.
+
+This repository is a fork of [In-clude/dsh-approval-reminder](https://github.com/In-clude/dsh-approval-reminder) with a Russian UI localization and Russian documentation (since 0.8.0).
 
 ## License
 
