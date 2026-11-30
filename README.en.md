@@ -6,20 +6,18 @@
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
 
-Raise a **Windows desktop notification** while a command waits for approval, the agent waits for you to pick an option, or a Session finishes a turn in DeepSeek Harness — and when you are looking at the DSH page, let a short **chime** sound too.
+When a DeepSeek Harness chat needs an answer or approval, it uses only the optional chime if you are already in that chat. If you are in another chat or the DSH window loses focus, you get a **Windows desktop notification** instead. Click it to open the chat that needs you. The same rule applies when a turn ends, if task-finished reminders are enabled.
 
 Target: **the DeepSeek Harness (DSH) Web UI with Microsoft Edge on Windows.**
 The plugin is plain JavaScript — **no runtime dependencies, no build step** — and the Host half is an empty shell entry.
 
-- 🔔 A command waits for approval → one Windows notification (it lands in the Action Center)
-- ❓ The agent offers options through `ask_user_question` and waits for your choice → one notification too (**exactly the same rules as the approval reminder**)
-- ✅ A task finishes (the Session goes idle) → a light notification, **toggleable in Settings**
-- 🙈 **Only while you are not looking at the page**: silent while you are on the conversation, announced once you switch away or minimize
-- 🔊 **In-page reminder chime**: a pending approval, question or task completion that appears while you *are* looking at the DSH page also plays a short two-tone chime — **on by default, can be turned off in Settings**
-- 🔊 **Global reminder chime**: while the page is in the background or unfocused, every reminder plays a short two-tone chime. A desktop notification can be dropped silently (Edge/Windows suppress it in some states, fullscreen especially), so with this switch on the notification is marked `silent` and the chime carries the sound, so it does not sound twice (**off by default; turn it on in Settings**)
-- 🖱 Click the notification → opens that conversation and brings Edge to the front
-- 🧹 Once the request settles (answered, allowed, rejected, cancelled or withdrawn) → that notification closes
-- 🔒 Reads local state only, **never takes part in the decision and never answers for you**, makes no network request
+| Where you are when the event occurs | What to expect |
+| --- | --- |
+| The chat where the event occurred is selected, the tab is visible and the window has focus | No desktop notification. Only the **In-page reminder chime**, if enabled (on by default). |
+| Another DSH chat is selected in the same window | A desktop notification, even though DSH still has focus. |
+| The DSH tab is in the background or the window is minimized or unfocused | A desktop notification, regardless of which chat is selected. |
+
+If you leave a question or approval unanswered and switch chats, the plugin sends its desktop notification **once**. You still make the decision: clicking opens the chat but does not answer the question or approve the command.
 
 ---
 
@@ -48,11 +46,7 @@ When a command needs higher privileges, DSH raises an approval request (for exam
 
 Another wait is just as common: the agent calls `ask_user_question` and puts a handful of options in front of you (the `plan-review` plan card is the same kind of request). Until you choose, it stays parked.
 
-The problem is timing: you switched to another conversation, minimized Edge, or walked away — the panel is waiting, but you cannot see it.
-
-This plugin closes that gap: **when a Session has a pending approval request, the agent waits for your choice, or the Session finishes a turn and goes idle, and you are not looking at the DSH page, it raises a system notification.**
-
-When you *are* looking, notifications stay quiet by design (the Host panel is already on screen) — yet if you are looking at another conversation in DSH, your eyes are on another monitor, or you simply did not notice the panel above the composer, you can still miss it. So there is now an **in-page reminder chime**: when the same events happen, it plays a short two-tone chime (on by default, with a switch of its own) and adds no popup.
+The question or approval panel is visible only in the chat where the request was made. If you are reading another DSH chat, the desktop notification tells you where to respond: it includes the question or the reason for approval and the chat name.
 
 One approval notification carries:
 
@@ -80,9 +74,9 @@ The task-finished notification (**on by default, can be switched off in Settings
 | Title | `Task finished` |
 | Body | The Session name |
 | Trigger | That Session goes from running to idle (a turn ended); subagent Sessions are skipped |
-| Lifetime | Transient (not pinned), so the system may collect it; returning to the page also closes it |
+| Lifetime | Transient (not pinned), so the system may dismiss it |
 
-When you are looking at the page this one stays quiet too; with **In-page reminder chime** on, a task completion also chimes in the page (it stays silent when **Task-finished notifications** is off).
+**Task-finished notifications** controls both channels: turn it off and the end of a turn triggers neither a desktop notification nor a chime. Questions and approvals are unaffected.
 
 What it does **not** do: it does not change outcomes, does not touch sandbox policy, does not answer for you, and does not collect anything.
 
@@ -127,20 +121,27 @@ If you accidentally pressed “Block”: click the site icon at the left of Edge
 
 ## Using it and testing the channel
 
-- **Self-test**: Settings → Notifications → **Approval desktop notifications** → with the state at **Enabled**, press **Send a test notification**; a system notification titled “Approval desktop notifications” should appear. This needs no real approval.
-- **Real check**: any tool call that needs approval triggers it. If you are looking at the page it deliberately stays silent (with **In-page reminder chime** on, it chimes once) — switch the window away and the pending request is announced.
-- **Question check**: have the agent call `ask_user_question` (for example, ask it to “ask me with options what I should do first today”). It also stays silent while you are looking at the page (with **In-page reminder chime** on, it chimes once); switch the window away and the pending question is announced with the title “A choice is needed”.
-- **Task-finished notifications**: use the switch in Settings → Notifications → **Task-finished notifications** to enable or disable them (on by default; the choice is stored in this browser). Send a message, switch the window away, and the end of the turn raises a “Task finished” notification.
-- **Global reminder chime**: the switch in Settings → Notifications → **Global reminder chime** (**off by default**; turn it on when you need the audio fallback). With it on, a reminder raised while the page is in the background or unfocused plays a two-tone chime and the desktop notification is marked silent so it does not sound twice — the chime is still heard when the notification is suppressed (browser fullscreen, Windows suppression). With it off, notifications keep the system sound. The **Play the chime** button next to it checks the audio channel at any time (the click itself counts as the user gesture that unlocks the audio context).
-- **In-page reminder chime**: the switch in Settings → Notifications → **In-page reminder chime** (**on by default**; the choice is stored in this browser's `localStorage` under `dsh-approval-reminder:in-page-chime`). While you are looking at the page (the window is visible and focused), a pending approval, a pending question or a task completion plays a short two-tone chime and no desktop notification is raised; a completion stays silent when **Task-finished notifications** is off. It does not need notification permission, but it does need the audio context unlocked by the first click or key press; the **Play the chime** button next to it checks the audio channel at any time.
+**Check the Windows channel.** In **Settings → Notifications → Approval desktop notifications**, press **Send a test notification**. The test banner confirms that the site can display notifications. It is not tied to a chat and does not test chat switching.
+
+**Check with two chats:**
+
+1. In chat **A**, ask the agent to offer a choice using `ask_user_question`. Keep A selected and the window focused: the question appears in the chat, with no desktop banner. If **In-page reminder chime** is on, you should hear two short tones.
+2. Without answering, open chat **B** in the same DSH window. You should get one desktop notification titled “A choice is needed” with A’s name. Switching to another window instead of changing chats should give the same result.
+3. Click the notification: **A** opens with the question still waiting. Answer in the chat. An approval request follows the same steps, with the notification title “Approval needed”.
+
+In **Settings → Notifications**:
+
+- **Task-finished notifications** (on by default): to test, send a message in A and open B before the turn ends. Expect “Task finished” when A goes idle. Unlike a pending question or approval, a completed turn is not announced retroactively when you switch chats.
+- **Global reminder chime** (off by default): when a desktop notification is sent, two short tones replace its usual sound if audio is available. Turning the chime off does not disable the banner.
+- **In-page reminder chime** (on by default): controls only the chime in the chat where the event occurred, while the tab is visible and the window has focus. No notification permission is needed. Press **Play the chime** to unlock audio and check that you can hear it.
 - **Troubleshooting "no notice / no sound"**: in the DSH page, open F12 → Console and run `localStorage.setItem('dsh-approval-reminder:debug','1')` (clear it with `localStorage.removeItem('dsh-approval-reminder:debug')` when done). Every reminder decision is then written to this tab's `sessionStorage` (key `dsh-approval-reminder:log`, up to 100 entries) and mirrored to the console. **After** reproducing, read it back with the command below — DevTools does not have to be open while the event happens:
 
   ```js
   JSON.parse(sessionStorage.getItem('dsh-approval-reminder:log') || '[]').forEach(e => console.log(e.at, e.label, e.details))
   ```
 
-  Key fields: `viewing` (whether the page counts as “being viewed”), `visibility` / `focused`, the `outer` / `inner` / `screen` sizes, `permission`, `soundEnabled` / `inPageEnabled` / `doneEnabled`, `chimeReady`, `soundPlayed` (whether the off-page chime played), and `pendingKinds` (the kinds of interaction waiting for you in that snapshot); in-page chime decisions are also recorded separately as `in-page chime played` / `in-page chime skipped` (including `fresh` / `completions`).
-- **Too noisy?** One `sessionId + request key` is announced exactly once, and a notification that is already on screen is closed when you come back to the page.
+  `viewing` describes tab visibility and window focus, not which chat is open: even with `viewing: true`, a request in another chat triggers a desktop notification. Also check `permission`, `soundEnabled` / `inPageEnabled` / `doneEnabled`, `chimeReady` and `pendingKinds`. Chime decisions for the visible chat are logged as `in-page chime played` / `in-page chime skipped`.
+- **Too noisy?** Each `sessionId + request key` gets at most one desktop notification, even if you switch back and forth between chats. A chime in the active chat does not prevent a desktop notification later if the request is still pending.
 
 ## Troubleshooting: no notification in fullscreen
 
@@ -150,21 +151,21 @@ While the browser is fullscreen (F11, web-fullscreen video, a presentation), a m
 
 1. **Windows' automatic Do Not Disturb**: Windows 11 turns DND on by default “when using an app in full-screen mode”, and DND silently drops every notification (not just web ones). Open **Settings → System → Notifications → Automatically turn on Do Not Disturb** and clear **“When using an app in full-screen mode”**; clear “When duplicating my display”, “When playing a game” and “For the first hour after Windows updates” too if you want them out of the way.
 2. **DND / Focus assist turned on manually**: check the notification centre (the moon / bell icon in the taskbar) and switch it off.
-3. **Turn on the global reminder chime** (the fullscreen fallback, **off by default**): DSH **Settings → Notifications → Global reminder chime**. With it on, a reminder raised outside the page plays a two-tone chime and the desktop notification is marked silent so it does not sound twice — even when Chromium's fullscreen blocker still suppresses the popup, you hear the sound. The **Play the chime** button confirms the audio channel first.
+3. **Turn on Global reminder chime** (off by default) in DSH → **Settings → Notifications**. When audio is available, the desktop notification is silent and you can hear the plugin's two short tones even if Windows suppresses the banner. Press **Play the chime** to check the sound.
 
-If neither sound nor popup appears, open the [debug switch](#using-it-and-testing-the-channel) in the page console and read the decision log. `soundPlayed: true` with no sound and no popup means the problem is in the Windows notification layer (DND, the master notification switch, volume), not in the plugin; `chimeReady: false` means click the page once (user gesture) and try again.
+If neither sound nor banner appears, read the [decision log](#using-it-and-testing-the-channel). `soundPlayed: true` means the plugin requested playback, not that sound reached the speakers. If `chimeReady: false`, press **Play the chime** and check again.
 
 ## How it works
 
 | Concern | Approach |
 | --- | --- |
 | Where the state comes from | Subscribe to the client's `uiSession.sessionStatus` (a plain `getSnapshot` / `subscribe` observable): approvals are `pendingInteraction.kind === 'approval'`, questions are `'question'` / `'plan-review'` (a `review` card that only replays history is skipped), completions are the `running` `true → false` transition |
-| When to announce | `document.visibilityState === 'visible' && document.hasFocus()` means “the user is looking” → desktop notifications stay silent, and the **in-page reminder chime** decides whether to sound; the check runs again on `visibilitychange` / `focus` / `blur`, so a request that arrived while reading is announced once you leave; one request (`sessionId + request key`) raises its desktop notification at most once and its in-page chime at most once: after the in-page chime has sounded, leaving the page still raises the desktop notification, while a request already announced by the desktop notification does **not** chime again when you come back |
+| When to announce | For each event, check three conditions: its chat is selected, the tab is visible and the window has focus. Only when all three hold is the desktop notification suppressed. Pending requests are checked again when the chat, focus or visibility changes. A desktop notification is not sent twice, and returning to its chat does not replay the chime. |
 | Approval notification | `new Notification(title, { body, tag, requireInteraction: true })` with `tag = 'dsh-approval:<sessionId>'` so notifications of one Session replace each other |
-| Question notification | The same rules as an approval: the same “only while off-page” decision, the same deduplication and auto-close, `requireInteraction: true`; only the title (`A choice is needed`), the body (the first question) and `tag = 'dsh-question:<sessionId>'` differ |
+| Question notification | Channel selection, deduplication and auto-close follow the same rules as for approvals, including `requireInteraction: true`; only the title (`A choice is needed`), body (the first question) and `tag = 'dsh-question:<sessionId>'` differ |
 | Completion notification | `tag = 'dsh-done:<sessionId>'` without `requireInteraction` (the system may collect it); subagent Sessions are skipped; the switch lives in `localStorage` under `dsh-approval-reminder:task-finished` |
-| Global reminder chime | A desktop notification can be dropped silently: Chromium suppresses popups while a browser window is fullscreen, and Windows may suppress them in other states (web-fullscreen video, for example). So, when the **switch is on and** the chime is available (the `AudioContext` was unlocked by a user gesture and is running), the notification is created `silent` and a two-tone Web Audio chime plays — the reminder sounds **exactly once** whichever channel survives; when the switch is off or audio is unavailable the notification stays audible. The switch lives in `localStorage` under `dsh-approval-reminder:chime`, **off by default** |
-| In-page chime | While the page is visible and focused, no desktop notification is raised; instead the **in-page reminder chime** switch (`localStorage` under `dsh-approval-reminder:in-page-chime`, **on by default**) plays the same short Web Audio chime: a new request is deduplicated by `sessionId + request key` (a request already announced by a desktop notification does not chime again on return), a task completion follows the `running` `true → false` transition and only while **Task-finished notifications** is on, and subagent Sessions are skipped; it does not depend on notification permission, only on an unlocked `AudioContext` |
+| Global reminder chime | Off by default (`localStorage`: `dsh-approval-reminder:chime`). When enabled and audio is available, the desktop notification is created with `silent`, and the plugin plays two short tones instead of the notification sound. |
+| In-page chime | Events in the selected chat use the existing Web Audio chime while the tab is visible and the window has focus. The `dsh-approval-reminder:in-page-chime` switch in `localStorage` is on by default. It needs an unlocked `AudioContext`, not notification permission. |
 | Click | `uiWorkspace.openSession(sessionId)` + `window.focus()` + `close()` |
 | Failure handling | A refused construction is logged under the `[approval-reminder]` console prefix and marked as attempted, so later snapshot changes do not retry it |
 | Cleanup | Subscriptions, gesture and visibility listeners, the settings page, and open notifications are all released with the plugin |
@@ -172,7 +173,7 @@ If neither sound nor popup appears, open the [debug switch](#using-it-and-testin
 
 **Why not listen to `approval/request` / `user-questions/request`?** On the client those waterfalls are forwarded to every listener; any listener that returns a result (or wraps `next()`) can claim or block the Host panel, and registration order is not under our control. Reading the pending-interaction snapshot is read-only and cannot change an outcome.
 
-**Why a desktop notification instead of an in-page banner?** The reminder is for the moment you are *not* looking; when you are looking, the Host panel (approval or question options) is already on screen, so the page only adds a chime and no banner on top.
+**Why no banner in the chat with the request?** The question or approval card is already visible above the composer. A desktop notification is useful when that card is off screen, for example when you are in another DSH chat or another app.
 
 ## Security and privacy
 
@@ -195,7 +196,8 @@ If neither sound nor popup appears, open the [debug switch](#using-it-and-testin
 | `types/dsh-client.d.ts` | Minimal local declarations of the DSH client contract (status snapshot, pending interaction, locale, slots) |
 | `jsconfig.json` | Type-check configuration (`checkJs` + `strict`) |
 | `scripts/check.mjs` | Dependency-free static checks (39 of them) |
-| `.github/workflows/check.yml` | CI: `npm ci` → type check → static checks |
+| `scripts/notifications.test.mjs` | Tests for reminders across chat, focus and preference changes |
+| `.github/workflows/check.yml` | CI: `npm ci` → `npm test` |
 
 ## Development
 
@@ -204,7 +206,7 @@ No runtime dependencies and no build: `client.js` is the artifact the browser lo
 ```powershell
 npm install              # dev dependencies only
 npm run typecheck        # tsc -p jsconfig.json
-npm test                 # = typecheck + node scripts/check.mjs (39 checks)
+npm test                 # type check, static checks and notification behaviour tests
 ```
 
 `client.js` starts with `// @ts-check`; together with `jsconfig.json` (`checkJs`, `strict`) and `types/*.d.ts`, both `window.__ModuleLoader__` and `require('react')` are genuinely typed, and the DSH client contract is described by minimal local declarations. Editors such as VS Code therefore give completions and errors out of the box — **without importing any Harness client package**.
@@ -215,16 +217,9 @@ Project rules live in a local `AGENTS.md` (git-ignored, not published with the r
 
 ## Verification status
 
-Verified on Windows + Edge (DSH Web on `127.0.0.1`):
+Behaviour tests cover channel selection for visible and background chats, loss of focus, notification of a pending request when switching chats, deduplication, click navigation and the task-finished switch. They use stand-ins for browser notifications and audio output.
 
-- a command waiting for approval **raises** a Windows desktop notification; **clicking** it closes the notification and returns to that conversation;
-- once the approval is decided (allow or reject) the notification for that request closes;
-- **Send a test notification** proves the channel independently;
-- **announcement timing (0.2.0)**: while you look at the conversation page → **no toast**; after switching away or minimizing → **toast**; coming back → the notification closes;
-- **types and static checks (0.2.1)**: `npm test` and GitHub Actions both pass (clean runner: `npm ci` + typecheck + 39 checks);
-- **reminder chime (0.5.0)**: verified on Windows + Edge — the chime is audible for task-finished reminders both in true fullscreen and in Bilibili “web fullscreen”; the “notification `silent` while the chime plays, exactly one sound per reminder” pairing is covered by `npm test` / `node --check` and a sandbox behaviour harness.
-- **question reminder (0.5.0)**: recognising `ask_user_question` / `plan-review`, the copy, the `tag`, deduplication, “silent while you look, announced once you leave” and skipping review cards are each asserted in a local stub environment (a fake `uiSession.sessionStatus` plus a fake `Notification`); **whether the real system notification appears still needs a real run to confirm**.
-- **in-page reminder chime (0.7.0)**: asserted item by item in a local stub environment (a fake `uiSession.sessionStatus`, a fake `Notification` and a fake `AudioContext`): it sounds in-page by default, exactly once per request and again for a new request; leaving the page raises the desktop notification without a duplicate; **a request already announced by a desktop notification does not chime again when you return**; it still sounds when notification permission is denied; it stays silent with the switch off; task completions are governed by the **Task-finished notifications** switch and the subagent rule; it sounds after the first gesture unlocks the audio context; the settings page renders four rows and both chime switches have the expected defaults. **Whether the sound really reaches the speakers still needs your own real run to confirm** (the plugin cannot verify that a sound arrived at the speakers).
+The settings section and the test banner have been confirmed in the running UI. This verifies the Windows notification channel, not navigation to the right chat for a real request. To check the full flow in Edge, follow the [two-chat scenario](#using-it-and-testing-the-channel).
 
 Not covered: headless / API Sessions, reminders after the page is closed, macOS / Linux desktop notifications, and multiple tabs open at the same time.
 
@@ -233,17 +228,16 @@ Not covered: headless / API Sessions, reminders after the page is closed, macOS 
 - Browser Sessions only; headless / API Sessions produce no notifications.
 - Chromium (Edge) on Windows does not support “allow / reject” actions on notifications, so a notification only reminds you — open the conversation to answer.
 - Whether a notification is actually displayed depends on Windows notification settings and Focus assist; the plugin cannot override that.
-- **Desktop notifications can be dropped silently**: Chromium suppresses web-notification popups while a browser window is fullscreen (its fullscreen notification blocker), and Windows may suppress them in other states such as web-fullscreen video playback; the OS-side “Automatically turn on Do Not Disturb” can be cleared (see [Troubleshooting: no notification in fullscreen](#troubleshooting-no-notification-in-fullscreen)), but no web API can guarantee the popup, so the chime is the reliable channel.
+- Edge or Windows may suppress the banner, for example during fullscreen video. **Global reminder chime** can provide an audible fallback if enabled and audio is available (see [Troubleshooting](#troubleshooting-no-notification-in-fullscreen)).
 - The chime needs an audio context unlocked by a user gesture: if the page was never clicked or typed into after loading, no sound is produced (browser autoplay policy); the notification then keeps the system sound, and the in-page chime stays silent too (it sounds after the first click or key press).
-- The **In-page reminder chime** only sounds while the page is visible **and** focused; when the window is visible but not focused the desktop notification takes over (it needs notification permission), so the two channels never sound twice.
+- Turning off **In-page reminder chime** silences the selected chat while the tab is visible and the window has focus. A desktop banner does not replace the disabled chime in that chat; it is for events outside the visible chat and needs notification permission.
 - The **In-page reminder chime** switch lives in browser `localStorage` under `dsh-approval-reminder:in-page-chime` (per origin): another port, another browser, or cleared site data falls back to the default (on).
-- During web fullscreen (e.g. Bilibili “web fullscreen”) the popup may not appear if the system suppresses notifications; the chime still plays.
 - With several tabs open, each page notifies about the requests it received.
 - After the tab is closed there are no reminders (no Service Worker / Push).
 - Task-finished notifications key off the running → idle transition only; they do not distinguish a completed turn from an aborted or failed one, and subagent Sessions are skipped.
 - The task-finished switch lives in browser `localStorage` (per origin): another port, another browser, or cleared site data falls back to the default (on).
 - A question notification only carries the **first question** (one request may contain several); the remaining questions and the options are visible only after opening the conversation.
-- Question notifications have no switch of their own — like the approval reminder they only fire while you cannot see the page; the in-page chime, by contrast, is controlled centrally by **In-page reminder chime** (shared with approvals and task completions).
+- Questions and approvals have no separate switches: their desktop notifications share the site's permission. **Enabled** under **Approval desktop notifications** describes that permission; it does not mean every event will produce a banner.
 - Styling and copy follow the DSH version; if a contract changes, `npm run typecheck` reports it first.
 
 ## Uninstall
@@ -267,7 +261,7 @@ Listing requirements: `package.json` declares `dsh.bundle`, the repository is at
 
 ## Version and changelog
 
-Current version `0.8.0` (since 0.8.0 the plugin also ships a Russian UI dictionary and a Russian README — see [README.md](README.md)). See [CHANGELOG.md](CHANGELOG.md); the project follows semantic versioning — behaviour changes bump minor, documentation-only changes do not bump the version.
+This guide describes version **0.9.0** of the fork. See [CHANGELOG.md](CHANGELOG.md); the project follows semantic versioning — behaviour changes bump minor, documentation-only changes do not bump the version.
 
 This repository is a fork of [In-clude/dsh-approval-reminder](https://github.com/In-clude/dsh-approval-reminder) with a Russian UI localization and Russian documentation (since 0.8.0).
 
