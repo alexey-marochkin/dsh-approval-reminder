@@ -3,10 +3,9 @@
  * dsh-approval-reminder — browser half.
  *
  * Raises one Windows desktop notification per pending approval request or
- * per pending question the agent waits on the user to answer, while the page is
- * not being viewed; while it is being viewed, an optional reminder chime is the
- * audible cue instead. The reminder only observes the Client Session status
- * snapshot published by the `uiSession` service; it never joins the
+ * per pending question unless that conversation is visible and focused. An
+ * optional chime replaces the banner for the conversation being viewed.
+ * The reminder observes Session status and navigation only; it never joins the
  * `approval/request` or `user-questions/request` waterfall, so it cannot change
  * an outcome.
  *
@@ -34,7 +33,7 @@ window.__ModuleLoader__.load({
       'question.body': '智能体在等你从选项里选一个',
       'section.nav': '通知提醒',
       'row.title': '审批桌面通知',
-      'row.description': '只在你没看这个页面时提醒：命令等待审批、或智能体提问等你选择，而本页面在后台或未聚焦时，用 Windows 桌面通知提醒你。',
+      'row.description': '如果其他会话需要审批或等你回答问题，或者 DSH 窗口未聚焦，将显示 Windows 桌面通知。点击通知可打开对应会话。',
       'row.granted': '已开启',
       'row.default': '未开启',
       'row.denied': '已被浏览器阻止',
@@ -45,12 +44,12 @@ window.__ModuleLoader__.load({
       'hint.unsupported': '桌面通知需要 https 或 localhost 的安全上下文，并使用支持通知的浏览器。',
       'done.title': '任务完成',
       'done.row.title': '任务完成通知',
-      'done.row.description': '会话运行结束（转为空闲）时提醒你；同样只在你没看这个页面时通知。',
+      'done.row.description': '会话转为空闲时，后台会话显示 Windows 通知；正在查看的会话仅播放已启用的页面内提示音。',
       'sound.row.title': '全局提醒提示音',
-      'sound.row.description': '页面在后台或未聚焦时，出现提醒（审批、提问、任务完成）就响两声短提示音，并把桌面通知设为静音，避免响两次；即使 Edge 或 Windows 抑制了桌面通知也能听到。你正看着页面时改用下面的「页面内提醒提示音」。',
+      'sound.row.description': '后台会话提醒时，用两声短提示音替代 Windows 通知音，通知横幅仍然显示。',
       'sound.row.test': '试听提示音',
       'in-page.row.title': '页面内提醒提示音',
-      'in-page.row.description': '你正看着 DSH 页面时，出现审批、提问或任务完成也响两声短提示音（任务完成受「任务完成通知」开关控制）。',
+      'in-page.row.description': 'DSH 窗口聚焦时，正在查看的会话只播放提示音，不弹出横幅。任务完成还需启用任务完成通知。',
     };
 
     /**
@@ -69,7 +68,7 @@ window.__ModuleLoader__.load({
       'question.body': 'The agent is waiting for you to pick an option',
       'section.nav': 'Notifications',
       'row.title': 'Approval desktop notifications',
-      'row.description': 'Notify me only while I am not looking at this page: a Windows desktop notification appears when a command waits for approval or the agent asks you to choose, while this page is in the background or unfocused.',
+      'row.description': 'Show a Windows notification for questions and approvals when you are in another chat or DSH is not focused. Click it to open the chat that needs you.',
       'row.granted': 'Enabled',
       'row.default': 'Off',
       'row.denied': 'Blocked by the browser',
@@ -80,12 +79,12 @@ window.__ModuleLoader__.load({
       'hint.unsupported': 'Desktop notifications need a secure context (https or localhost) and a browser that supports them.',
       'done.title': 'Task finished',
       'done.row.title': 'Task-finished notifications',
-      'done.row.description': 'Notify me when a Session stops running (goes idle); also only while I am not looking at this page.',
+      'done.row.description': 'When a chat goes idle, show a Windows notification for a background chat, or play the enabled in-page chime for the chat you are viewing.',
       'sound.row.title': 'Global reminder chime',
-      'sound.row.description': 'While this page is in the background or unfocused, every reminder (approval, question, task completion) plays the short two-tone chime and mutes the desktop notification so it cannot sound twice; it is still heard when Edge or Windows suppresses the notification. While you are looking at the page, the in-page reminder chime below takes over.',
+      'sound.row.description': 'Play a two-tone chime instead of the Windows notification sound for background chats. The banner still appears.',
       'sound.row.test': 'Play the chime',
       'in-page.row.title': 'In-page reminder chime',
-      'in-page.row.description': 'While you are looking at the DSH page, approvals, questions and task completions still play the short chime; completions follow the task-finished notification switch.',
+      'in-page.row.description': 'Play a chime without a banner for the chat you are viewing while DSH has focus. Completions also require task-finished notifications.',
     };
 
     /**
@@ -104,7 +103,7 @@ window.__ModuleLoader__.load({
       'question.body': 'Агент ждёт, пока вы выберете один из вариантов',
       'section.nav': 'Уведомления',
       'row.title': 'Уведомления об одобрении',
-      'row.description': 'Уведомлять только когда я не смотрю на эту страницу: Windows-уведомление появляется, когда команда ждёт одобрения или агент задаёт вопрос с вариантами ответа, а страница находится в фоне или без фокуса.',
+      'row.description': 'Если вопрос или запрос на одобрение ждёт в другом чате либо окно DSH не в фокусе, появится уведомление Windows. Нажмите его, чтобы перейти в нужный чат.',
       'row.granted': 'Включено',
       'row.default': 'Выключено',
       'row.denied': 'Заблокировано браузером',
@@ -115,12 +114,12 @@ window.__ModuleLoader__.load({
       'hint.unsupported': 'Для настольных уведомлений нужен защищённый контекст (https или localhost) и браузер с их поддержкой.',
       'done.title': 'Задача завершена',
       'done.row.title': 'Уведомления о завершении задач',
-      'done.row.description': 'Уведомлять, когда сессия заканчивает работу (переходит в состояние простоя); также только когда я не смотрю на эту страницу.',
+      'done.row.description': 'Сообщать, когда чат закончил работу: в фоне — уведомлением Windows, в открытом чате — сигналом, если он включён.',
       'sound.row.title': 'Глобальный звуковой сигнал',
-      'sound.row.description': 'Пока страница в фоне или без фокуса, каждое напоминание (одобрение, вопрос, завершение задачи) сопровождается двумя короткими сигналами, а настольное уведомление переводится в беззвучный режим, чтобы не прозвучать дважды; сигнал слышен, даже если Edge или Windows подавили уведомление. Когда вы смотрите на страницу, вместо него работает «Звуковой сигнал на странице» ниже.',
+      'sound.row.description': 'При напоминании из фонового чата воспроизводить два коротких сигнала вместо стандартного звука Windows. Сам баннер останется включён.',
       'sound.row.test': 'Прослушать сигнал',
       'in-page.row.title': 'Звуковой сигнал на странице',
-      'in-page.row.description': 'Пока вы смотрите на страницу DSH, одобрения, вопросы и завершения задач тоже озвучиваются двумя короткими сигналами; завершения подчиняются переключателю «Уведомления о завершении задач».',
+      'in-page.row.description': 'В открытом чате, пока окно DSH в фокусе, подавать сигнал без баннера. Для завершения задачи также включите уведомления о завершении.',
     };
 
     /**
@@ -155,13 +154,7 @@ window.__ModuleLoader__.load({
       return typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
     }
 
-    /**
-     * Whether the user is looking at this page right now. While it is true the
-     * Host approval panel is on screen, so a desktop notification would only be
-     * noise; the reminder waits until the page is in the background or
-     * unfocused.
-     * @returns true when the page is visible and holds focus
-     */
+    /** Проверяет фокус окна и видимость вкладки; видимость нужного чата проверяется отдельно. */
     function isViewingPage() {
       if (typeof document === 'undefined' || document.visibilityState !== 'visible') return false;
       if (typeof document.hasFocus !== 'function') return true;
@@ -485,6 +478,8 @@ window.__ModuleLoader__.load({
         this.deps = deps;
         /** @type {SessionStatusObservable | undefined} */
         this.status = undefined;
+        /** @type {() => string | undefined} */
+        this.selectedChat = () => undefined;
         /**
          * Open desktop notifications, keyed by Session identity.
          * @type {Map<string, { key: string, notification: Notification | null }>}
@@ -516,24 +511,24 @@ window.__ModuleLoader__.load({
       }
 
       /**
-       * Follow the Session status snapshot.
-       * @param {SessionStatusObservable} observable
-       * @returns {() => void} disposer stopping the subscription
+       * Перепроверяет запросы и при смене чата или панели, даже если сам запрос не изменился.
+       * @param {SessionStatusObservable} status @param {MainChatObservable} current @param {MainPanelObservable} panel
        */
-      watch(observable) {
-        this.status = observable;
-        const dispose = observable.subscribe(() => { this.sync(); });
-        this.sync();
-        return dispose;
+      watch(status, current, panel) {
+        this.status = status;
+        this.selectedChat = () => panel.getSnapshot().activePanelId === null ? current.getSnapshot().key : undefined;
+        const sync = () => this.sync();
+        const stops = [status.subscribe(sync), current.subscribe(sync), panel.subscribe(sync)];
+        sync();
+        return () => {
+          for (const stop of stops) stop();
+          this.status = undefined;
+          this.selectedChat = () => undefined;
+          this.dispose();
+        };
       }
 
-      /**
-       * Recompute from the snapshot: close what settled or was seen, raise a
-       * notification for each request the user has not been told about while
-       * the page is not being viewed (or sound the in-page chime while it is),
-       * and announce Sessions that just stopped running when that reminder is
-       * enabled.
-       */
+      /** Выбирает канал отдельно для каждого чата: видимый чат — звук, остальные — уведомление Windows. */
       sync() {
         if (this.status === undefined) return;
         const pending = this.collect();
@@ -541,15 +536,16 @@ window.__ModuleLoader__.load({
         const finished = this.trackRunning();
         const state = reminderState();
         const pendingKinds = [...pending.values()].map((interaction) => interaction.kind);
-        if (state.viewing === true) {
-          // The Host panel is on screen; a toast would be noise. The optional
-          // in-page chime is the audible cue instead.
-          for (const sessionId of [...this.notified.keys()]) this.close(sessionId);
-          for (const sessionId of [...this.doneToasts.keys()]) this.closeDone(sessionId);
-          this.announceInPage(pending, finished);
-          return;
+        const visibleChat = state.viewing === true ? this.selectedChat() : undefined;
+        let inPageSound = false;
+        if (visibleChat !== undefined) {
+          this.close(visibleChat);
+          this.closeDone(visibleChat);
+          inPageSound = this.takeInPageChime(visibleChat, pending.get(visibleChat), finished.includes(visibleChat));
+          pending.delete(visibleChat);
         }
         if (state.permission !== 'granted') {
+          if (inPageSound) this.deps.playAlertSound();
           debug('reminder skipped: notification permission is not granted', { ...state, pendingKinds });
           return;
         }
@@ -559,7 +555,7 @@ window.__ModuleLoader__.load({
         // reminder is heard exactly once, whichever channel survives.
         const soundEnabled = this.deps.alertSoundEnabled();
         const chimeReady = this.deps.chimeReady();
-        const soundPlayed = soundEnabled && chimeReady;
+        const soundPlayed = inPageSound || (soundEnabled && chimeReady);
         let announced = false;
         for (const [sessionId, interaction] of pending) {
           const key = requestKey(sessionId, interaction);
@@ -570,13 +566,13 @@ window.__ModuleLoader__.load({
         }
         if (readDonePref()) {
           for (const sessionId of finished) {
-            if (this.deps.isSubagent(sessionId)) continue;
+            if (sessionId === visibleChat || this.deps.isSubagent(sessionId)) continue;
             this.raiseDone(sessionId, soundPlayed);
             announced = true;
           }
         }
+        if (inPageSound || (announced && soundPlayed)) this.deps.playAlertSound();
         if (!announced) return;
-        if (soundPlayed) this.deps.playAlertSound();
         debug('reminder announced', {
           ...state,
           pending: pending.size,
@@ -588,57 +584,21 @@ window.__ModuleLoader__.load({
         });
       }
 
-      /**
-       * Audible reminder while the page is being viewed. The approval/question
-       * panel is already on screen and no desktop toast is raised, but the user
-       * may be reading another conversation, looking at another monitor or away
-       * from the composer — so an enabled chime sounds once per new request and
-       * once per Session that finished a turn. A request already announced by a
-       * desktop toast while the page was in the background counts as delivered
-       * and is not sounded again when the user returns. The completion cue
-       * follows the task-finished switch; the request cue is independent of the
-       * notification permission because Web Audio needs no permission.
-       * @param {Map<string, PendingInteraction>} pending
-       * @param {string[]} finished
+      /** Для видимого чата учитывает сигнал один раз, не повторяя уже показанное уведомление.
+       * @param {string} sessionId @param {PendingInteraction | undefined} interaction @param {boolean} finished
        */
-      announceInPage(pending, finished) {
-        const state = reminderState();
-        const enabled = this.deps.inPageChimeEnabled();
-        const chimeReady = this.deps.chimeReady();
-        const pendingKinds = [...pending.values()].map((interaction) => interaction.kind);
-        if (!enabled || !chimeReady) {
-          debug('in-page chime skipped', {
-            ...state,
-            pendingKinds,
-            enabled,
-            chimeReady,
-            finished: finished.length,
-          });
-          return;
+      takeInPageChime(sessionId, interaction, finished) {
+        if (!interaction && !finished) return false;
+        if (!this.deps.inPageChimeEnabled() || !this.deps.chimeReady()) {
+          debug('in-page chime skipped', reminderState());
+          return false;
         }
-        let fresh = 0;
-        for (const [sessionId, interaction] of pending) {
-          const key = requestKey(sessionId, interaction);
-          if (this.chimed.get(sessionId) === key) continue;
-          // The desktop toast already announced this request while the page was
-          // in the background; coming back must not add a second alert.
-          if (this.delivered.get(sessionId) === key) {
-            this.chimed.set(sessionId, key);
-            continue;
-          }
-          this.chimed.set(sessionId, key);
-          fresh += 1;
-        }
-        let completions = 0;
-        if (readDonePref()) {
-          for (const sessionId of finished) {
-            if (this.deps.isSubagent(sessionId)) continue;
-            completions += 1;
-          }
-        }
-        if (fresh === 0 && completions === 0) return;
-        this.deps.playAlertSound();
-        debug('in-page chime played', { ...state, pendingKinds, fresh, completions });
+        const key = interaction && requestKey(sessionId, interaction);
+        const fresh = key !== undefined && this.chimed.get(sessionId) !== key && this.delivered.get(sessionId) !== key;
+        const completion = finished && readDonePref() && !this.deps.isSubagent(sessionId);
+        if (fresh) this.chimed.set(sessionId, key);
+        if (fresh || completion) debug('in-page chime played', { fresh, completions: Number(completion) });
+        return fresh || completion;
       }
 
       /**
@@ -1120,12 +1080,10 @@ window.__ModuleLoader__.load({
       };
       const notifier = new ReminderNotifier(deps);
 
-      ctx.inject(['uiSession'], (scope) => {
-        const uiSession = /** @type {{ sessionStatus?: SessionStatusObservable } | undefined} */ (ctx.get('uiSession'));
-        const status = uiSession === undefined ? undefined : uiSession.sessionStatus;
-        if (status === undefined || typeof status.subscribe !== 'function') return;
-        scope.effect(() => notifier.watch(status), 'approval-reminder: pending interactions');
-        scope.effect(() => () => notifier.dispose(), 'approval-reminder: notifications');
+      ctx.inject(['uiSession', 'layout'], (scope) => {
+        const uiSession = /** @type {{ sessionStatus: SessionStatusObservable, adapter: { current: MainChatObservable } }} */ (scope.get('uiSession'));
+        const layout = /** @type {{ panelInfo: MainPanelObservable }} */ (scope.get('layout'));
+        scope.effect(() => notifier.watch(uiSession.sessionStatus, uiSession.adapter.current, layout.panelInfo), 'approval-reminder: chat notifications');
       });
 
       ctx.effect(() => {

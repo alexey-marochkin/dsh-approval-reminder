@@ -48,11 +48,14 @@ interface SessionStatusEntry {
   readonly running?: boolean | undefined;
 }
 
-/** The observable pair exposed as `uiSession.sessionStatus`. */
-interface SessionStatusObservable {
-  getSnapshot(): ReadonlyMap<string, SessionStatusEntry>;
+/** Контракт снимка DSH: текущее значение и подписка с отпиской. */
+interface SnapshotSource<T> {
+  getSnapshot(): T;
   subscribe(listener: () => void): () => void;
 }
+type SessionStatusObservable = SnapshotSource<ReadonlyMap<string, SessionStatusEntry>>;
+type MainChatObservable = SnapshotSource<{ readonly key?: string }>;
+type MainPanelObservable = SnapshotSource<{ readonly activePanelId: string | null }>;
 
 /** Notification permission as this plugin reports it. */
 type ApprovalPermission = NotificationPermission | 'unsupported';

@@ -1,6 +1,6 @@
 {
   "name": "dsh-approval-reminder",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "type": "module",
   "description": "Windows-уведомления в DeepSeek Harness Web, когда команда ждёт одобрения, агент задаёт вопрос или задача завершена. Русская локализация (форк In-clude/dsh-approval-reminder).",
   "keywords": [
@@ -54,7 +54,7 @@
   "scripts": {
     "check": "node scripts/check.mjs",
     "typecheck": "tsc -p jsconfig.json",
-    "test": "npm run typecheck && node scripts/check.mjs"
+    "test": "npm run typecheck && node scripts/check.mjs && node --test scripts/notifications.test.mjs"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",

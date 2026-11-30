@@ -19,7 +19,5 @@ jobs:
           cache: npm
       - name: Install dev dependencies
         run: npm ci
-      - name: Type check (// @ts-check)
-        run: npm run typecheck
-      - name: Static checks
-        run: node scripts/check.mjs
+      - name: Type check, static checks and notification routing
+        run: npm test
