@@ -18,6 +18,8 @@ interface ModuleLoaderRequire {
 }
 
 interface Window {
+  /** Версия моста установленной оболочки DSH Desktop. */
+  readonly dshDesktop?: { readonly protocolVersion: number };
   /** Registration facade injected into the page by dsh-client-modules. */
   __ModuleLoader__: {
     load(module: {

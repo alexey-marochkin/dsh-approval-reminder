@@ -8,6 +8,7 @@ const client = new Script(readFileSync(new URL('../client.js', import.meta.url),
 const noop = () => {};
 const debugKey = 'dsh-approval-reminder:debug';
 const logKey = 'dsh-approval-reminder:log';
+const desktop = { url: 'dsh-app://app/', platform: 'Win32', protocolVersion: 1 };
 
 // Каждый источник Cordis публикует только свои изменения: навигация не имитирует новый статус.
 function observable(initial) {
@@ -33,6 +34,7 @@ function start(t, preferences = {}, options = {}) {
   const sessionStatus = observable(new Map());
   const notifications = [];
   const opened = [];
+  const requests = [];
   const warnings = [];
   const disposers = [];
   const storage = new Map(options.storedLog ? [[logKey, options.storedLog]] : []);
@@ -42,6 +44,16 @@ function start(t, preferences = {}, options = {}) {
   let focusCalls = 0;
   const window = new EventTarget();
   const document = Object.assign(new EventTarget(), { visibilityState: 'visible', hasFocus: () => focused });
+  window.navigator = { platform: options.platform ?? 'Win32' };
+  window.top = options.subframe ? {} : window;
+  window.location = new URL(options.url ?? 'https://web.example.invalid/');
+  if (options.protocolVersion !== undefined) window.dshDesktop = { protocolVersion: options.protocolVersion };
+  // Этот fetch никогда не обращается в сеть: записывает вызовы и моделирует отказ моста.
+  if (!options.noFetch) window.fetch = async (url, init) => {
+    requests.push({ url, init });
+    if (options.bridgeError) throw options.bridgeError;
+    return { ok: true, status: 204 };
+  };
 
   // Имитирует реальное событие окна независимо от visibilitychange документа.
   function focus(value) {
@@ -74,6 +86,7 @@ function start(t, preferences = {}, options = {}) {
     close() { this.closed = true; }
   }
 
+  window.Notification = Notification;
   const services = {
     uiSession: { adapter: { current }, sessionStatus },
     layout: { panelInfo },
@@ -111,7 +124,7 @@ function start(t, preferences = {}, options = {}) {
     sessionStatus.publish(new Map(sessionStatus.getSnapshot()).set(id, entry));
   }
   return {
-    notifications, opened, status, focus,
+    notifications, opened, requests, status, focus,
     sendTest: () => settings.sendTest(),
     log: () => storage.get(logKey),
     tags: () => notifications.map(n => n.tag),
@@ -247,6 +260,75 @@ for (const enabled of [true, false]) {
   });
 }
 
+// Событие-заглушка проверяет маршрутизацию, не фактическую активацию окна Windows.
+function click(banner, extra = {}) {
+  banner.onclick?.({ type: 'click', isTrusted: true, target: banner, currentTarget: banner, ...extra });
+}
+
+for (const kind of ['question', 'approval', 'done']) {
+  test(`DSH Desktop: только клик по ${kind} в фоне запрашивает окно; ID не передаётся`, async t => {
+    const h = start(t, { [debugKey]: '1' }, desktop);
+    h.focus(false);
+    if (kind === 'done') {
+      h.status('B', { running: true });
+      h.status('B', { running: false });
+    } else h.pending('B', kind);
+    const [banner] = h.notifications;
+    banner.onshow();
+    assert.deepEqual(h.requests, []);
+    assert.equal(h.focusCalls, 0);
+    click(banner);
+    click(banner);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(h.opened, ['B']);
+    assert.equal(h.requests.length, 1);
+    const [{ url, init }] = h.requests;
+    assert.equal(url, '/api/approval-reminder/activate');
+    assert.equal(init.method, 'POST');
+    assert.deepEqual(Object.entries(init.headers), [['x-dsh-reminder-click', '1']]);
+    assert.equal(init.body, undefined);
+    assert.equal(routes(h, kind).at(-1), 'activation-accepted');
+  });
+}
+
+test('Видимое окно, Edge, другая ОС, вложенный фрейм и синтетический клик не запрашивают Desktop', t => {
+  for (const [options, focused, extra] of [
+    [desktop, true, {}], [{ ...desktop, url: 'http://127.0.0.1/' }, false, {}],
+    [{ ...desktop, platform: 'Linux x86_64' }, false, {}], [{ ...desktop, subframe: true }, false, {}],
+    [{ ...desktop, protocolVersion: undefined }, false, {}], [desktop, false, { isTrusted: false }],
+    [desktop, false, { currentTarget: {} }],
+  ]) {
+    const h = start(t, {}, options);
+    h.focus(focused);
+    h.pending('B', 'question');
+    click(h.notifications[0], extra);
+    assert.deepEqual(h.opened, ['B']);
+    assert.deepEqual(h.requests, []);
+  }
+});
+
+test('Закрытие рабочего баннера и клик по тесту не поднимают окно', t => {
+  const h = start(t, {}, desktop);
+  h.focus(false);
+  h.pending('B', 'question');
+  h.notifications[0].onclose();
+  h.sendTest();
+  click(h.notifications[1]);
+  assert.deepEqual(h.opened, []);
+  assert.deepEqual(h.requests, []);
+});
+
+test('Отказ локального моста не мешает выбору чата и не приводит к повторам', async t => {
+  const h = start(t, { [debugKey]: '1' }, { ...desktop, bridgeError: new Error('недоступно') });
+  h.focus(false);
+  h.pending('B', 'question');
+  click(h.notifications[0]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(h.opened, ['B']);
+  assert.equal(h.requests.length, 1);
+  assert.equal(routes(h, 'question').at(-1), 'activation-failed');
+});
+
 // Читает настоящий формат журнала из изолированного sessionStorage, а не из console.debug.
 function routes(h, kind) {
   const trace = JSON.parse(h.log() ?? '[]').filter(e => e.label === 'trace');
@@ -256,7 +338,7 @@ function routes(h, kind) {
     assert.ok(Number.isFinite(Date.parse(e.at)));
     assert.deepEqual(Object.keys(e.details).sort(), ['kind', 'route']);
     assert.ok(['start', 'test', 'question', 'approval', 'done'].includes(e.details.kind));
-    assert.ok(['watching', 'unavailable', 'foreground', 'foreground-muted', 'background', 'no-permission', 'created', 'show', 'error', 'opened', 'closed'].includes(e.details.route));
+    assert.ok(['watching', 'unavailable', 'foreground', 'foreground-muted', 'background', 'no-permission', 'created', 'show', 'error', 'opened', 'closed', 'activation-request', 'activation-accepted', 'activation-failed'].includes(e.details.route));
   }
   return trace.filter(e => e.details.kind === kind).map(e => e.details.route);
 }

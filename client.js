@@ -38,7 +38,7 @@ window.__ModuleLoader__.load({
       'log.disable': '停止并清除本页日志',
       'log.empty': '还没有通知事件。可以先点击上方的“发送测试通知”。',
       'log.recent': '最近事件（本地时间，最新在前）',
-      'log.notice': '浏览器报告已显示，并不代表你一定看到了 Windows 横幅。',
+      'log.notice': '显示事件不能证明横幅可见；请求已交给 Windows 也不代表 DSH 窗口已到前台。',
       'log.copy': '复制日志',
       'log.copied': '日志已复制',
       'log.manual': '请选择日志文本，然后按 Ctrl+C。',
@@ -49,6 +49,7 @@ window.__ModuleLoader__.load({
       'log.route.foreground': '当前会话：提示音，不弹窗', 'log.route.foreground-muted': '当前会话：无声，不弹窗',
       'log.route.background': '后台会话：发送 Windows 通知', 'log.route.no-permission': '没有通知权限',
       'log.route.created': '已创建系统通知', 'log.route.show': '浏览器报告已显示',
+      'log.route.activation-request': '已请求激活 DSH 窗口', 'log.route.activation-accepted': '已将请求交给 Windows', 'log.route.activation-failed': '无法将请求交给 Windows',
       'log.route.error': '通知出错', 'log.route.opened': '已点击通知', 'log.route.closed': '通知已关闭',
       'row.title': '审批桌面通知',
       'row.description': '如果其他会话需要审批或等你回答问题，或者 DSH 窗口未聚焦，将显示 Windows 桌面通知。点击通知可打开对应会话。',
@@ -90,7 +91,7 @@ window.__ModuleLoader__.load({
       'log.enable': 'Start recording', 'log.disable': 'Stop and clear this log',
       'log.empty': 'No notification events yet. Try “Send a test notification” above.',
       'log.recent': 'Recent events (local time, newest first)',
-      'log.notice': 'Even if the browser reports a notification was shown, that does not prove a Windows banner was visible.',
+      'log.notice': 'A reported show event does not prove the banner was visible. A request passed to Windows does not prove the DSH window came to the front.',
       'log.copy': 'Copy log', 'log.copied': 'Log copied',
       'log.manual': 'Select the log text and press Ctrl+C.',
       'log.storage': 'The log could not be saved or read. Check that the browser allows local storage.',
@@ -100,6 +101,7 @@ window.__ModuleLoader__.load({
       'log.route.foreground': 'Open chat: chime, no banner', 'log.route.foreground-muted': 'Open chat: silent, no banner',
       'log.route.background': 'Background chat: Windows notification requested', 'log.route.no-permission': 'No notification permission',
       'log.route.created': 'System notification created', 'log.route.show': 'Browser reported it was shown',
+      'log.route.activation-request': 'Requested the DSH window', 'log.route.activation-accepted': 'Request passed to Windows', 'log.route.activation-failed': 'Could not pass the request to Windows',
       'log.route.error': 'Notification error', 'log.route.opened': 'Notification clicked', 'log.route.closed': 'Notification closed',
       'row.title': 'Approval desktop notifications',
       'row.description': 'Show a Windows notification for questions and approvals when you are in another chat or DSH is not focused. Click it to open the chat that needs you.',
@@ -141,7 +143,7 @@ window.__ModuleLoader__.load({
       'log.enable': 'Включить запись', 'log.disable': 'Выключить и очистить журнал',
       'log.empty': 'Событий пока нет. Для проверки нажмите «Отправить тестовое уведомление» выше.',
       'log.recent': 'Последние события (местное время, сначала новые)',
-      'log.notice': 'Даже если браузер сообщил о показе уведомления, это не означает, что баннер Windows был виден на экране.',
+      'log.notice': 'Сообщение браузера о показе не подтверждает, что баннер был виден. «Запрос передан Windows» не подтверждает, что окно DSH вышло на передний план.',
       'log.copy': 'Скопировать журнал', 'log.copied': 'Журнал скопирован',
       'log.manual': 'Выделите текст журнала и нажмите Ctrl+C.',
       'log.storage': 'Не удалось сохранить или прочитать журнал. Проверьте, разрешено ли браузеру локальное хранение данных.',
@@ -151,6 +153,7 @@ window.__ModuleLoader__.load({
       'log.route.foreground': 'Открытый чат: сигнал без баннера', 'log.route.foreground-muted': 'Открытый чат: без звука и баннера',
       'log.route.background': 'Фоновый чат: запрошено уведомление Windows', 'log.route.no-permission': 'Нет разрешения на уведомления',
       'log.route.created': 'Системное уведомление создано', 'log.route.show': 'Браузер сообщил о показе',
+      'log.route.activation-request': 'Запрошен вывод окна DSH', 'log.route.activation-accepted': 'Запрос передан Windows', 'log.route.activation-failed': 'Не удалось передать запрос Windows',
       'log.route.error': 'Ошибка уведомления', 'log.route.opened': 'Нажатие на уведомление', 'log.route.closed': 'Уведомление закрыто',
       'row.title': 'Уведомления об одобрении',
       'row.description': 'Если вопрос или запрос на одобрение ждёт в другом чате либо окно DSH не в фокусе, появится уведомление Windows. Нажмите его, чтобы перейти в нужный чат.',
@@ -405,6 +408,17 @@ window.__ModuleLoader__.load({
     /** Записывает только тип события и этап доставки, без текста и идентификаторов. @param {string} kind @param {string} route */
     function trace(kind, route) {
       debug('trace', { kind, route });
+    }
+
+    /** Запрашивает только активацию окна: без адреса чата, текста вопроса и повторных попыток. @param {string} kind */
+    async function requestDesktopWindow(kind) {
+      trace(kind, 'activation-request');
+      try {
+        const response = await window.fetch('/api/approval-reminder/activate', {
+          method: 'POST', headers: { 'x-dsh-reminder-click': '1' }, redirect: 'error',
+        });
+        trace(kind, response.status === 204 ? 'activation-accepted' : 'activation-failed');
+      } catch (_error) { trace(kind, 'activation-failed'); }
     }
 
     /** Создание уведомления не доказывает показ баннера: события платформы записываются отдельно.
@@ -853,12 +867,7 @@ window.__ModuleLoader__.load({
           });
           entry.notification = notification;
           observeNotification(notification, kind);
-          notification.onclick = () => {
-            trace(kind, 'opened');
-            this.deps.openSession(sessionId);
-            try { window.focus(); } catch (_error) { /* focus is best-effort */ }
-            try { notification.close(); } catch (_error) { /* already closed */ }
-          };
+          this.bindClick(notification, kind, sessionId);
         } catch (error) {
           trace(kind, 'error');
           this.deps.report(error);
@@ -905,16 +914,27 @@ window.__ModuleLoader__.load({
           });
           this.doneToasts.set(sessionId, notification);
           observeNotification(notification, 'done');
-          notification.onclick = () => {
-            trace('done', 'opened');
-            this.deps.openSession(sessionId);
-            try { window.focus(); } catch (_error) { /* focus is best-effort */ }
-            try { notification.close(); } catch (_error) { /* already closed */ }
-          };
+          this.bindClick(notification, 'done', sessionId);
         } catch (error) {
           trace('done', 'error');
           this.deps.report(error);
         }
+      }
+
+      /** По клику выбирает чат; только настоящий клик по баннеру фонового Desktop запрашивает окно Windows.
+       * @param {Notification} notification @param {string} kind @param {string} sessionId */
+      bindClick(notification, kind, sessionId) {
+        notification.onclick = (event) => {
+          notification.onclick = null;
+          const activate = event?.isTrusted === true && event.target === notification && event.currentTarget === notification
+            && !isViewingPage() && window.dshDesktop?.protocolVersion === 1 && window.top === window
+            && window.location.protocol === 'dsh-app:' && window.location.hostname === 'app' && window.navigator.platform === 'Win32';
+          trace(kind, 'opened');
+          this.deps.openSession(sessionId);
+          if (activate) void requestDesktopWindow(kind);
+          try { window.focus(); } catch (_error) { /* фокус вкладки — по возможности */ }
+          try { notification.close(); } catch (_error) { /* уже закрыто */ }
+        };
       }
 
       /** @param {string} sessionId */
@@ -1099,7 +1119,7 @@ window.__ModuleLoader__.load({
      */
     function diagnosticLines(t) {
       const kinds = ['start', 'test', 'question', 'approval', 'done'];
-      const routes = ['watching', 'unavailable', 'foreground', 'foreground-muted', 'background', 'no-permission', 'created', 'show', 'error', 'opened', 'closed'];
+      const routes = ['watching', 'unavailable', 'foreground', 'foreground-muted', 'background', 'no-permission', 'created', 'show', 'error', 'opened', 'closed', 'activation-request', 'activation-accepted', 'activation-failed'];
       const lines = [];
       for (const entry of readDebugLog().reverse()) {
         if (entry?.label !== 'trace' || !entry.details || typeof entry.at !== 'string') continue;

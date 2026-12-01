@@ -1,9 +1,8 @@
-/**
- * Host half of dsh-approval-reminder.
- *
- * The plugin owns no Host service, tool, configuration, or session event: it
- * exists so the package is one enabled Loader entry whose `dsh.client`
- * declaration serves `client.js` to the browser. The desktop notification and
- * the General-settings row are entirely Client-side.
- */
-export function apply() {}
+// @ts-check
+import { registerActivation } from './windows-activation.mjs';
+
+/** Подключает единственное локальное действие: передать Windows просьбу открыть DSH.
+ * @param {import('./types/activation.d.mts').ActivationContext} ctx */
+export function apply(ctx) {
+  registerActivation(ctx);
+}

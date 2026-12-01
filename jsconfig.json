@@ -10,7 +10,7 @@
     "strict": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
-    "types": []
+    "types": ["node"]
   },
-  "include": ["client.js", "index.js", "types/**/*.d.ts"]
+  "include": ["client.js", "index.js", "windows-activation.mjs", "types/**/*.d.ts"]
 }

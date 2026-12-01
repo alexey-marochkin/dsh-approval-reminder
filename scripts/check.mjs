@@ -9,6 +9,7 @@
  * Run with `node scripts/check.mjs` (also wired to `npm test`).
  */
 import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
@@ -68,17 +69,13 @@ function checkScript(relative) {
 }
 
 /**
- * Parse an ES module body without executing it. `node:vm` only compiles classic
- * scripts, so the `export` keywords this package uses are stripped first; the
- * body itself is still compiled, which is what the check is for.
+ * Проверяет модуль штатным парсером Node: импорты не загружаются, Host не запускается.
  */
 function checkModule(relative) {
   try {
-    const source = readText(relative).replace(
-      /^export\s+(?=(?:async\s+)?function\b|const\b|let\b|var\b|class\b|default\b)/gm,
-      '',
-    );
-    new Script(source, { filename: relative });
+    const result = spawnSync(process.execPath, ['--check', join(root, relative)], { stdio: 'inherit' });
+    if (result.error) throw result.error;
+    if (result.status !== 0) throw new Error('node --check failed');
     pass(`syntax: ${relative} (module body)`);
     return true;
   } catch (error) {
@@ -179,6 +176,7 @@ if (clientParsed) {
   else fail('client: the factory id must equal the package name');
 }
 
+checkModule('windows-activation.mjs');
 const hostParsed = checkModule('index.js');
 if (hostParsed && !readText('index.js').includes('export function apply')) {
   fail('host: index.js must export the Host plugin body `apply`');
