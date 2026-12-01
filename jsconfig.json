@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["client.js", "index.js", "windows-activation.mjs", "types/**/*.d.ts"]
+  "include": ["client.js", "index.js", "windows-activation.mjs", "native-*.mjs", "types/**/*.d.ts"]
 }

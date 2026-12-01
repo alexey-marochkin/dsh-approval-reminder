@@ -177,6 +177,8 @@ if (clientParsed) {
 }
 
 checkModule('windows-activation.mjs');
+for (const part of ['native-route.mjs', 'native-runtime.mjs', 'native-controller.mjs']) checkModule(part);
+for (const part of ['native/ReminderHost.cs', 'native/ReminderHost.exe', 'scripts/Build-ReminderHost.ps1', 'scripts/Set-ReminderProtocol.ps1']) assertFile(part, 'windows');
 const hostParsed = checkModule('index.js');
 if (hostParsed && !readText('index.js').includes('export function apply')) {
   fail('host: index.js must export the Host plugin body `apply`');

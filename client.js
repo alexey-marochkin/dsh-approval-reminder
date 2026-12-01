@@ -36,7 +36,7 @@ window.__ModuleLoader__.load({
       'log.help': '开始记录后，切换到另一个会话，等待真实问题，再回到这里。仅记录时间、事件类型和通知方式，不记录会话名称或问题内容。',
       'log.enable': '开始记录',
       'log.disable': '停止并清除本页日志',
-      'log.empty': '还没有通知事件。可以先点击上方的“发送测试通知”。',
+      'log.empty': '还没有通知事件。',
       'log.recent': '最近事件（本地时间，最新在前）',
       'log.notice': '显示事件不能证明横幅可见；请求已交给 Windows 也不代表 DSH 窗口已到前台。',
       'log.copy': '复制日志',
@@ -59,6 +59,10 @@ window.__ModuleLoader__.load({
       'row.unsupported': '当前环境不支持通知',
       'row.enable': '开启',
       'row.test': '发送测试通知',
+      'test.native.button': '7 秒后显示测试横幅',
+      'test.native.unavailable': '测试未开始。请选择一个会话，并确保已启用原生 Windows 通知。',
+      'test.native.title': 'DSH 测试 №{number} — 打开所选会话',
+      'test.native.body': '点击横幅，返回「{title}」。',
       'hint.denied': '请在 Edge 中允许本站点显示通知（地址栏左侧图标 → 权限）后刷新页面。',
       'hint.unsupported': '桌面通知需要 https 或 localhost 的安全上下文，并使用支持通知的浏览器。',
       'done.title': '任务完成',
@@ -89,7 +93,7 @@ window.__ModuleLoader__.load({
       'log.title': 'Notification log',
       'log.help': 'Start recording, open a different chat and wait for a real question, then come back here. Only the time, event type and channel are shown, never chat names or question text.',
       'log.enable': 'Start recording', 'log.disable': 'Stop and clear this log',
-      'log.empty': 'No notification events yet. Try “Send a test notification” above.',
+      'log.empty': 'No notification events yet.',
       'log.recent': 'Recent events (local time, newest first)',
       'log.notice': 'A reported show event does not prove the banner was visible. A request passed to Windows does not prove the DSH window came to the front.',
       'log.copy': 'Copy log', 'log.copied': 'Log copied',
@@ -111,6 +115,10 @@ window.__ModuleLoader__.load({
       'row.unsupported': 'Notifications unavailable',
       'row.enable': 'Enable',
       'row.test': 'Send a test notification',
+      'test.native.button': 'Show test banner in 7 seconds',
+      'test.native.unavailable': 'Test not started. Select a chat and make sure native Windows notifications are enabled.',
+      'test.native.title': 'DSH TEST #{number} — open selected chat',
+      'test.native.body': 'Click this banner to return to “{title}”.',
       'hint.denied': 'Allow notifications for this site in Edge (site icon → Permissions), then reload the page.',
       'hint.unsupported': 'Desktop notifications need a secure context (https or localhost) and a browser that supports them.',
       'done.title': 'Task finished',
@@ -141,7 +149,7 @@ window.__ModuleLoader__.load({
       'log.title': 'Журнал уведомлений',
       'log.help': 'Включите запись, перейдите в другой чат и дождитесь вопроса. Затем вернитесь сюда. В журнале только время, тип события и способ уведомления — без названий чатов и текстов вопросов.',
       'log.enable': 'Включить запись', 'log.disable': 'Выключить и очистить журнал',
-      'log.empty': 'Событий пока нет. Для проверки нажмите «Отправить тестовое уведомление» выше.',
+      'log.empty': 'Событий пока нет.',
       'log.recent': 'Последние события (местное время, сначала новые)',
       'log.notice': 'Сообщение браузера о показе не подтверждает, что баннер был виден. «Запрос передан Windows» не подтверждает, что окно DSH вышло на передний план.',
       'log.copy': 'Скопировать журнал', 'log.copied': 'Журнал скопирован',
@@ -163,6 +171,10 @@ window.__ModuleLoader__.load({
       'row.unsupported': 'Уведомления недоступны',
       'row.enable': 'Включить',
       'row.test': 'Отправить тестовое уведомление',
+      'test.native.button': 'Показать тестовый баннер через 7 секунд',
+      'test.native.unavailable': 'Тест не запущен. Выберите чат и убедитесь, что нативные уведомления Windows включены.',
+      'test.native.title': 'ТЕСТ DSH №{number} — открыть выбранный чат',
+      'test.native.body': 'Нажмите баннер, чтобы вернуться в чат «{title}».',
       'hint.denied': 'Разрешите уведомления для этого сайта в Edge (значок сайта слева в адресной строке → Разрешения), затем обновите страницу.',
       'hint.unsupported': 'Для настольных уведомлений нужен защищённый контекст (https или localhost) и браузер с их поддержкой.',
       'done.title': 'Задача завершена',
@@ -421,6 +433,117 @@ window.__ModuleLoader__.load({
       } catch (_error) { trace(kind, 'activation-failed'); }
     }
 
+    /** Для рабочей версии проверяется только главная локальная страница штатной оболочки. */
+    function localDesktop() {
+      return window.top === window && window.dshDesktop?.protocolVersion === 1 && window.navigator.platform === 'Win32'
+        && window.location.protocol === 'dsh-app:' && window.location.host === 'app';
+    }
+
+    /** Одноразовая capability-метка не содержит ID чата. */
+    function nativeToken() {
+      return Array.from(window.crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    /** Обрезаем длину в UTF-16, не оставляя половину суррогатной пары. @param {string} text @param {number} limit */
+    function wireText(text, limit) { return text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, ''); }
+
+    /** Только один точный маршрут локального прокси, без ID чата. @param {Record<string, unknown>} data @param {AbortSignal} [signal] */
+    function nativePost(data, signal) {
+      return window.fetch('/api/approval-reminder/native', { method: 'POST', redirect: 'error', signal,
+        headers: { 'x-dsh-reminder-native': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    }
+
+    /** Владелец и привязки живут только в памяти конкретного клиентского runtime. */
+    class NativeDelivery {
+      constructor() {
+        this.owner = localDesktop() && typeof window.fetch === 'function' && typeof window.crypto?.getRandomValues === 'function' ? nativeToken() : '';
+        /** @type {Map<string, {take: () => void, close: () => void}>} */
+        this.published = new Map();
+        /** @type {AbortController | null} */ this.poll = null;
+        /** @type {number | undefined} */ this.retry = undefined;
+        /** @type {Promise<boolean> | null} */ this.probe = null;
+      }
+
+      /** Status не регистрирует протокол. Совмещаем конкурентные проверки, но не кешируем прежний opt-in. */
+      ready() {
+        if (!this.owner) return Promise.resolve(false);
+        if (!this.probe) this.probe = nativePost({ op: 'status' }, AbortSignal.timeout(10000))
+          .then(async r => r.status === 200 && (await r.json())?.ready === true).catch(() => false)
+          .finally(() => { this.probe = null; });
+        return this.probe;
+      }
+
+      /** Без открытых меток не остаётся ни фонового запроса, ни таймера переподключения. @param {string} token */
+      forget(token) {
+        this.published.delete(token);
+        if (!this.published.size) {
+          this.poll?.abort();
+          window.clearTimeout(this.retry);
+          this.retry = undefined;
+        }
+      }
+
+      /** Один long poll на owner. Удаляем привязку до навигации и игнорируем повторы/чужие метки. */
+      async listen() {
+        if (this.poll || this.retry !== undefined || !this.published.size) return;
+        const controller = new AbortController();
+        this.poll = controller;
+        let delay = 100;
+        try {
+          const response = await nativePost({ op: 'poll', owner: this.owner }, AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]));
+          if (controller.signal.aborted) return;
+          if ([401, 403, 404, 409, 503].includes(response.status)) {
+            for (const entry of [...this.published.values()]) entry.close();
+            return;
+          }
+          if (response.status !== 200) throw new Error('poll');
+          const { tokens } = await response.json();
+          if (!Array.isArray(tokens)) throw new Error('poll');
+          if (!tokens.length) delay = 1500;
+          if (!controller.signal.aborted) for (const token of tokens) this.published.get(token)?.take();
+        } catch (_error) { delay = 1500; }
+        finally {
+          this.poll = null;
+          if (this.published.size) this.retry = window.setTimeout(() => { this.retry = undefined; void this.listen(); }, delay);
+        }
+      }
+
+      /** Только достоверный отказ допускает второй канал; потерянное подтверждение могло последовать за показом.
+       * @param {string} kind @param {string} title @param {string} body @param {boolean} silent @param {() => void} open @param {() => Notification | null} fallback */
+      deliver(kind, title, body, silent, open, fallback) {
+        const token = this.owner ? nativeToken() : '';
+        let closed = false, sent = false;
+        /** @type {number | undefined} */ let expiry;
+        /** @type {Notification | null} */ let web = null;
+        const release = () => { void nativePost({ op: 'close', owner: this.owner, token }, AbortSignal.timeout(10000)).catch(() => {}); };
+        const close = () => {
+          if (closed) return;
+          closed = true;
+          if (sent) { this.forget(token); release(); }
+          if (expiry !== undefined) window.clearTimeout(expiry);
+          if (web) { web.onclick = null; try { web.close(); } catch (_error) { /* уже закрыто */ } }
+        };
+        const useWeb = () => { if (!closed) web = fallback(); };
+        if (!token) useWeb();
+        else void (async () => {
+          const ready = await this.ready();
+          if (closed) return;
+          if (!ready) { useWeb(); return; }
+          sent = true;
+          let status = 0;
+          try { status = (await nativePost({ op: 'show', owner: this.owner, token, title: wireText(title, 160), body: wireText(body, 2048), silent }, AbortSignal.timeout(45000))).status; }
+          catch (_error) { /* Не повторяем show при разрыве связи. */ }
+          if (closed) { release(); return; } // close мог добраться до Host раньше show.
+          if ([400, 401, 403, 404, 405, 409, 413, 415, 503].includes(status)) { sent = false; useWeb(); return; }
+          trace(kind, status === 204 ? 'created' : 'error');
+          this.published.set(token, { close, take: () => { close(); trace(kind, 'opened'); open(); } });
+          expiry = window.setTimeout(close, 24 * 60 * 60 * 1000);
+          void this.listen();
+        })().catch(() => trace(kind, 'error'));
+        return { close, get native() { return sent; } };
+      }
+    }
+
     /** Создание уведомления не доказывает показ баннера: события платформы записываются отдельно.
      * @param {Notification} notification @param {string} kind */
     function observeNotification(notification, kind) {
@@ -573,13 +696,17 @@ window.__ModuleLoader__.load({
       /** @param {NotifierDeps} deps */
       constructor(deps) {
         this.deps = deps;
+        this.native = new NativeDelivery();
+        /** @type {() => string | undefined} */ this.targetChat = () => undefined;
+        /** @type {number | undefined} */ this.testTimer = undefined;
+        /** @type {ReminderHandle | null} */ this.testHandle = null;
         /** @type {SessionStatusObservable | undefined} */
         this.status = undefined;
         /** @type {() => string | undefined} */
         this.selectedChat = () => undefined;
         /**
          * Open desktop notifications, keyed by Session identity.
-         * @type {Map<string, { key: string, notification: Notification | null }>}
+         * @type {Map<string, { key: string, notification: ReminderHandle | null }>}
          */
         this.notified = new Map();
         /**
@@ -602,7 +729,7 @@ window.__ModuleLoader__.load({
         this.running = new Map();
         /**
          * Task-finished notifications currently on screen, keyed by Session.
-         * @type {Map<string, Notification>}
+         * @type {Map<string, ReminderHandle>}
          */
         this.doneToasts = new Map();
       }
@@ -613,7 +740,8 @@ window.__ModuleLoader__.load({
        */
       watch(status, current, panel) {
         this.status = status;
-        this.selectedChat = () => panel.getSnapshot().activePanelId === null ? current.getSnapshot().key : undefined;
+        this.targetChat = () => current.getSnapshot().key;
+        this.selectedChat = () => panel.getSnapshot().activePanelId === null ? this.targetChat() : undefined;
         const sync = () => this.sync();
         const stops = [status.subscribe(sync), current.subscribe(sync), panel.subscribe(sync)];
         watchingChats = true;
@@ -624,7 +752,7 @@ window.__ModuleLoader__.load({
           writeWatchDiagnostic();
           for (const stop of stops) stop();
           this.status = undefined;
-          this.selectedChat = () => undefined;
+          this.selectedChat = this.targetChat = () => undefined;
           this.dispose();
         };
       }
@@ -640,8 +768,9 @@ window.__ModuleLoader__.load({
         const visibleChat = state.viewing === true ? this.selectedChat() : undefined;
         let inPageSound = false;
         if (visibleChat !== undefined) {
-          this.close(visibleChat);
-          this.closeDone(visibleChat);
+          // Windows может активировать окно раньше, чем poll доставит метку. Один фокус не отзывает нативный клик.
+          if (!this.notified.get(visibleChat)?.notification?.native) this.close(visibleChat);
+          if (!this.doneToasts.get(visibleChat)?.native) this.closeDone(visibleChat);
           inPageSound = this.takeInPageChime(visibleChat, pending.get(visibleChat), finished.includes(visibleChat));
           pending.delete(visibleChat);
         }
@@ -721,6 +850,8 @@ window.__ModuleLoader__.load({
           next.set(sessionId, running);
           if (this.running.get(sessionId) === true && !running) finished.push(sessionId);
         }
+        // Новая задача/исчезнувшая сессия делают предыдущее завершение неактуальным.
+        for (const id of this.doneToasts.keys()) if (next.get(id) !== false) this.closeDone(id);
         this.running = next;
         return finished;
       }
@@ -793,11 +924,29 @@ window.__ModuleLoader__.load({
       /**
        * Raise one unfiltered notification so the user can prove the channel
        * works without waiting for a real approval request.
-       * @returns {boolean} whether a notification was created
+       * @returns {boolean | Promise<boolean>} Браузерный баннер создан либо нативный тест запланирован.
        */
       test() {
         if (readPermission() !== 'granted') { trace('test', 'no-permission'); return false; }
         const t = this.deps.translate();
+        if (this.native.owner) {
+          const id = this.targetChat(); // В Настройках открыт другой panel, но текущий разговор остаётся выбранным.
+          const owner = this.status;
+          if (!id || !owner || this.testTimer !== undefined) return false;
+          return this.native.ready().then(ready => {
+            if (!ready || this.status !== owner || this.testTimer !== undefined) return false;
+            const number = this.testNumber();
+            this.testHandle?.close();
+            this.testTimer = window.setTimeout(() => {
+              this.testTimer = undefined;
+              if (this.status !== owner || readPermission() !== 'granted') return;
+              const title = t('test.native.title', { number });
+              const body = t('test.native.body', { title: this.deps.sessionTitle(id) || t('notify.untitled') });
+              this.testHandle = this.publish('test', id, title, body, true, false);
+            }, 7000);
+            return true;
+          });
+        }
         try {
           const notification = new Notification(t('notify.test.title'), { body: t('notify.test.body') });
           observeNotification(notification, 'test');
@@ -813,8 +962,24 @@ window.__ModuleLoader__.load({
         }
       }
 
-      /** Close every notification this plugin raised. */
+      /** Следующий номер добровольной проверки этой страницы, без хранения меток, заголовков или чатов. */
+      testNumber() {
+        const key = 'dsh-approval-reminder:test-number';
+        this.lastTestNumber ??= 3;
+        try {
+          const n = Number(window.sessionStorage.getItem(key));
+          if (Number.isSafeInteger(n) && n > this.lastTestNumber && n < 1000000000) this.lastTestNumber = n;
+          window.sessionStorage.setItem(key, String(this.lastTestNumber + 1));
+        } catch (_error) { /* Номер останется в памяти до перезагрузки. */ }
+        return ++this.lastTestNumber;
+      }
+
+      /** Отзываем привязки и ещё не сработавший добровольный тест вместе с владельцем подписки. */
       dispose() {
+        if (this.testTimer !== undefined) window.clearTimeout(this.testTimer);
+        this.testTimer = undefined;
+        this.testHandle?.close();
+        this.testHandle = null;
         for (const sessionId of [...this.notified.keys()]) this.close(sessionId);
         for (const sessionId of [...this.doneToasts.keys()]) this.closeDone(sessionId);
         this.delivered.clear();
@@ -846,7 +1011,7 @@ window.__ModuleLoader__.load({
         const question = isQuestionInteraction(interaction);
         const kind = question ? 'question' : 'approval';
         trace(kind, 'background');
-        /** @type {{ key: string, notification: Notification | null }} */
+        /** @type {{ key: string, notification: ReminderHandle | null }} */
         const entry = {
           key: requestKey(sessionId, interaction),
           notification: null,
@@ -859,15 +1024,7 @@ window.__ModuleLoader__.load({
           const title = this.deps.sessionTitle(sessionId);
           const sessionLine = t('notify.session', { title: title || t('notify.untitled') });
           const body = reason === '' ? sessionLine : reason + '\n' + sessionLine;
-          const notification = new Notification(question ? t('question.title') : t('notify.title'), {
-            body,
-            tag: toastTag(kind, sessionId),
-            requireInteraction: true,
-            silent,
-          });
-          entry.notification = notification;
-          observeNotification(notification, kind);
-          this.bindClick(notification, kind, sessionId);
+          entry.notification = this.publish(kind, sessionId, question ? t('question.title') : t('notify.title'), body, silent, true);
         } catch (error) {
           trace(kind, 'error');
           this.deps.report(error);
@@ -907,18 +1064,25 @@ window.__ModuleLoader__.load({
         try {
           const title = this.deps.sessionTitle(sessionId);
           const sessionLine = t('notify.session', { title: title || t('notify.untitled') });
-          const notification = new Notification(t('done.title'), {
-            body: sessionLine,
-            tag: toastTag('done', sessionId),
-            silent,
-          });
-          this.doneToasts.set(sessionId, notification);
-          observeNotification(notification, 'done');
-          this.bindClick(notification, 'done', sessionId);
+          this.doneToasts.set(sessionId, this.publish('done', sessionId, t('done.title'), sessionLine, silent, false));
         } catch (error) {
           trace('done', 'error');
           this.deps.report(error);
         }
+      }
+
+      /** Оба канала открывают один захваченный чат; нативному пути не нужен window.focus() или старый POST.
+       * @param {'question'|'approval'|'done'|'test'} kind @param {string} sessionId @param {string} title @param {string} body @param {boolean} silent @param {boolean} pinned */
+      publish(kind, sessionId, title, body, silent, pinned) {
+        return this.native.deliver(kind, title, body, silent, () => this.deps.openSession(sessionId), () => {
+          if (kind === 'test') { trace(kind, 'unavailable'); return null; } // Диагностика Desktop не подменяет native браузерным баннером.
+          try {
+            const notification = new Notification(title, { body, tag: toastTag(kind, sessionId), requireInteraction: pinned, silent });
+            observeNotification(notification, kind);
+            this.bindClick(notification, kind, sessionId);
+            return notification;
+          } catch (error) { trace(kind, 'error'); this.deps.report(error); return null; }
+        });
       }
 
       /** По клику выбирает чат; только настоящий клик по баннеру фонового Desktop запрашивает окно Windows.
@@ -983,6 +1147,15 @@ window.__ModuleLoader__.load({
       const t = props.t;
       const [permission, setPermission] = React.useState(readPermission);
       const [busy, setBusy] = React.useState(false);
+      const [testFailed, setTestFailed] = React.useState(false);
+      const test = async () => {
+        if (busy) return;
+        if (!props.nativeTest) { props.sendTest(); return; }
+        setBusy(true); setTestFailed(false);
+        try { if (await props.sendTest()) props.close?.(); else setTestFailed(true); }
+        catch (_error) { setTestFailed(true); }
+        finally { setBusy(false); }
+      };
 
       const enable = () => {
         if (busy) return;
@@ -1003,7 +1176,7 @@ window.__ModuleLoader__.load({
         : permission === 'denied' ? 'row.denied'
           : permission === 'unsupported' ? 'row.unsupported'
             : 'row.default';
-      const hint = permission === 'denied' ? t('hint.denied')
+      const hint = testFailed ? t('test.native.unavailable') : permission === 'denied' ? t('hint.denied')
         : permission === 'unsupported' ? t('hint.unsupported')
           : null;
 
@@ -1028,8 +1201,8 @@ window.__ModuleLoader__.load({
           key: 'test',
           type: 'button',
           className: 'dsh-approval-reminder-button',
-          onClick: () => { props.sendTest(); },
-        }, t('row.test')));
+          disabled: busy, onClick: test,
+        }, t(props.nativeTest ? 'test.native.button' : 'row.test')));
       }
 
       return h('div', { className: 'dsh-approval-reminder-row' }, [
@@ -1228,6 +1401,8 @@ window.__ModuleLoader__.load({
           t: props.t,
           requestPermission: props.requestPermission,
           sendTest: props.sendTest,
+          nativeTest: props.nativeTest,
+          close: props.close,
         }),
         h(CompletionReminderRow, { key: 'done', t: props.t }),
         h(SoundReminderRow, { key: 'sound', t: props.t, playSound: props.playSound }),
@@ -1333,6 +1508,7 @@ window.__ModuleLoader__.load({
           t,
           requestPermission: () => notifier.requestPermission(),
           sendTest: () => notifier.test(),
+          nativeTest: !!notifier.native.owner,
           playSound: () => { chime.play(); },
         }),
       }, NotificationsSection));

@@ -1,6 +1,6 @@
 {
   "name": "dsh-approval-reminder",
-  "version": "0.9.2",
+  "version": "0.10.0",
   "type": "module",
   "description": "Windows-уведомления в DeepSeek Harness Web, когда команда ждёт одобрения, агент задаёт вопрос или задача завершена. Русская локализация (форк In-clude/dsh-approval-reminder).",
   "keywords": [
@@ -39,6 +39,13 @@
   "files": [
     "index.js",
     "windows-activation.mjs",
+    "native-route.mjs",
+    "native-controller.mjs",
+    "native-runtime.mjs",
+    "native/ReminderHost.exe",
+    "native/ReminderHost.cs",
+    "scripts/Build-ReminderHost.ps1",
+    "scripts/Set-ReminderProtocol.ps1",
     "client.js",
     "cordis.patch.yml",
     "icon.svg",
@@ -55,7 +62,7 @@
   "scripts": {
     "check": "node scripts/check.mjs",
     "typecheck": "tsc -p jsconfig.json",
-    "test": "npm run typecheck && node scripts/check.mjs && node --test scripts/notifications.test.mjs scripts/activation.test.mjs"
+    "test": "npm run typecheck && node scripts/check.mjs && node --test scripts/notifications.test.mjs scripts/activation.test.mjs scripts/native-controller.test.mjs scripts/native-route.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

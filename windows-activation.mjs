@@ -12,7 +12,7 @@ loopbacks.addAddress('::1', 'ipv6');
 const execute = promisify(execFile);
 
 /** Проверяет IP сокета или bind, не доверяя Host либо заголовкам прокси. @param {string | undefined} ip */
-function isLoopback(ip) {
+export function isLoopback(ip) {
   if (!ip) return false;
   const family = isIP(ip);
   return family !== 0 && loopbacks.check(ip, family === 4 ? 'ipv4' : 'ipv6');
@@ -20,7 +20,7 @@ function isLoopback(ip) {
 
 /** Доступен только дочернему процессу штатного локального Desktop, а не CLI/Web/SSH.
  * @param {import('./types/activation.d.mts').HostRuntime} p */
-function isDesktop(p) {
+export function isDesktop(p) {
   return p.platform === 'win32' && !!p.versions.electron && p.connected === true &&
     p.argv[1]?.replaceAll('\\', '/').toLowerCase().endsWith('/@deepseek-ai/dsh-desktop-host/lib/index.js') &&
     ['SSH_CONNECTION', 'SSH_CLIENT', 'SSH_TTY'].every(key => p.env[key] === undefined);

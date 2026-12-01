@@ -90,6 +90,9 @@ interface ClientPluginContext {
   };
 }
 
+/** Единый владелец браузерного или локального нативного баннера. */
+interface ReminderHandle { close(): void; readonly native: boolean; }
+
 /** The collaborators the notifier needs from `apply`. */
 interface NotifierDeps {
   translate(): Translate;
@@ -113,7 +116,9 @@ interface NotifierDeps {
 interface ApprovalReminderRowProps {
   t: Translate;
   requestPermission(): Promise<ApprovalPermission>;
-  sendTest(): boolean;
+  sendTest(): boolean | Promise<boolean>;
+  nativeTest: boolean;
+  close?(): void;
 }
 
 /** Props a switch row receives from the settings page. */

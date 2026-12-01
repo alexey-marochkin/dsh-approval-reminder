@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { webcrypto } from 'node:crypto';
 import { Script } from 'node:vm';
 
 const client = new Script(readFileSync(new URL('../client.js', import.meta.url), 'utf8'), { filename: 'client.js' });
@@ -9,6 +10,27 @@ const noop = () => {};
 const debugKey = 'dsh-approval-reminder:debug';
 const logKey = 'dsh-approval-reminder:log';
 const desktop = { url: 'dsh-app://app/', platform: 'Win32', protocolVersion: 1 };
+const settle = () => new Promise(resolve => setImmediate(resolve));
+const json = (status, data) => ({ status, json: async () => data });
+
+// Только память: настоящий fetch/Host/Windows в этих тестах не используются.
+function mockNative(t, options = {}) {
+  const calls = [], polls = [];
+  const h = start(t, {}, { ...desktop, crypto: true, ...options, nativeReply(msg, req) {
+    calls.push(msg);
+    assert.equal(req.method, 'POST'); assert.equal(req.redirect, 'error');
+    assert.equal(req.headers['x-dsh-reminder-native'], '1'); assert.equal(req.headers['Content-Type'], 'application/json');
+    if (msg.op === 'status') return options.status?.() ?? json(200, { ready: true });
+    if (msg.op === 'show') return options.show?.(msg) ?? json(204);
+    if (msg.op === 'poll') return new Promise((resolve, reject) => {
+      req.signal.addEventListener('abort', () => reject(new Error('abort')), { once: true });
+      polls.push((tokens, status = 200) => resolve(json(status, {tokens})));
+    });
+    if (msg.op === 'close') return json(204);
+    assert.fail('Неизвестная операция');
+  } });
+  return Object.assign(h, { calls, polls, ops: op => calls.filter(c => c.op === op) });
+}
 
 // Каждый источник Cordis публикует только свои изменения: навигация не имитирует новый статус.
 function observable(initial) {
@@ -45,12 +67,17 @@ function start(t, preferences = {}, options = {}) {
   const window = new EventTarget();
   const document = Object.assign(new EventTarget(), { visibilityState: 'visible', hasFocus: () => focused });
   window.navigator = { platform: options.platform ?? 'Win32' };
+  const timers = new Map(); let timerId = 0;
+  window.setTimeout = (fn, delay) => { timers.set(++timerId, { fn, delay }); return timerId; };
+  window.clearTimeout = id => timers.delete(id);
+  if (options.crypto) window.crypto = webcrypto;
   window.top = options.subframe ? {} : window;
   window.location = new URL(options.url ?? 'https://web.example.invalid/');
   if (options.protocolVersion !== undefined) window.dshDesktop = { protocolVersion: options.protocolVersion };
   // Этот fetch никогда не обращается в сеть: записывает вызовы и моделирует отказ моста.
   if (!options.noFetch) window.fetch = async (url, init) => {
     requests.push({ url, init });
+    if (options.nativeReply && url.endsWith('/native')) return options.nativeReply(JSON.parse(init.body), init);
     if (options.bridgeError) throw options.bridgeError;
     return { ok: true, status: 204 };
   };
@@ -92,7 +119,7 @@ function start(t, preferences = {}, options = {}) {
     layout: { panelInfo },
     uiWorkspace: { openSession(id) { opened.push(id); current.publish({ key: id }); panelInfo.publish({ activePanelId: null }); } },
     sessions: { list: observable({ byId: { A: { displayTitle: 'Чат A' }, B: { displayTitle: 'Чат B' }, C: { origin: 'subagent' } } }) },
-    locale: { register: () => noop, bind: () => (key, params) => params?.title ?? key, resolveText: text => text.ru ?? text },
+    locale: { register: () => noop, bind: () => (key, params) => params?.number ? `${key}:${params.number}` : params?.title ?? key, resolveText: text => text.ru ?? text },
     slots: { inject: (_key, register) => register(), register(entry) { settings = entry.inject(); return noop; } },
   };
   const ctx = {
@@ -116,7 +143,7 @@ function start(t, preferences = {}, options = {}) {
     });
     plugin.apply(ctx);
   } };
-  client.runInNewContext({ window, document, Event, Notification, console: { debug: noop, warn: (...args) => warnings.push(args) } });
+  client.runInNewContext({ window, document, Event, Notification, AbortController, AbortSignal, console: { debug: noop, warn: (...args) => warnings.push(args) } });
   document.dispatchEvent(new Event('pointerdown')); // Разблокировать тестовый AudioContext штатным жестом.
 
   // Заменяет запись одной сессии, сохраняя остальные одновременно ожидающие взаимодействия.
@@ -125,6 +152,9 @@ function start(t, preferences = {}, options = {}) {
   }
   return {
     notifications, opened, requests, status, focus,
+    dispose() { while(disposers.length) disposers.pop()(); },
+    tick(ms) { for (const [id, timer] of [...timers]) if (timer.delay === ms) { timers.delete(id); timer.fn(); } },
+    timers,
     sendTest: () => settings.sendTest(),
     log: () => storage.get(logKey),
     tags: () => notifications.map(n => n.tag),
@@ -139,6 +169,69 @@ function start(t, preferences = {}, options = {}) {
     },
   };
 }
+
+test('Native: пара живых меток, выбор первой после возврата фокуса, ACK и защита от replay', async t => {
+  const h = mockNative(t); h.focus(false); h.pending('A', 'question'); h.pending('B', 'approval'); await settle();
+  const [a, b] = h.ops('show'); assert.equal(h.ops('show').length, 2);
+  for (const msg of [a, b]) {
+    assert.deepEqual(Object.keys(msg).sort(), ['body','op','owner','silent','title','token']);
+    assert.match(msg.owner, /^[0-9a-f]{32}$/); assert.match(msg.token, /^[0-9a-f]{32}$/);
+    assert.equal(typeof msg.silent, 'boolean');
+  }
+  assert.equal(new Set([a.owner,a.token,b.token]).size, 3); assert.equal(a.owner,b.owner);
+  assert.equal(h.ops('status').length, 1); assert.equal(h.ops('poll').length, 1); assert.equal(h.notifications.length, 0);
+  h.focus(true); h.polls.shift()([a.token,a.token,'not-owned']); await settle();
+  assert.deepEqual(h.opened, ['A']); assert.deepEqual(h.ops('close').map(x=>x.token), [a.token]);
+  h.tick(100); h.polls.shift()([a.token,b.token]); await settle(); assert.deepEqual(h.opened, ['A','B']);
+  assert.equal(h.requests.some(r=>r.url.endsWith('/activate')), false); assert.equal(h.focusCalls,0);
+  assert.equal(h.timers.size,0);
+});
+
+test('Native: replacement, settlement, новая задача и dispose отзывают все устаревшие токены', async t => {
+  const h = mockNative(t); h.pending('B','question','old'); h.status('D',{running:true}); h.status('D',{running:false}); await settle();
+  const stale = h.ops('show').map(s=>s.token); h.pending('B','approval','new'); h.status('D',{running:true}); h.pending('E','question'); await settle();
+  h.tick(100); h.tick(1500); await settle();
+  h.status('B',{}); const newB = h.ops('show').find(x=>x.title==='notify.title'); stale.push(newB.token);
+  assert.ok(stale.every(id=>h.ops('close').find(c=>c.token===id))); h.polls.at(-1)(stale); await settle();
+  assert.deepEqual(h.opened,[]); h.dispose(); await settle(); assert.equal(h.timers.size,0); assert.equal(h.ops('close').length,4);
+});
+
+test('Native: close во время show повторно снимает билет после запоздалого подтверждения, без fallback', async t => {
+  let finish; const h = mockNative(t, { show: () => new Promise(resolve=>{finish=resolve;}) });
+  h.pending('B','approval'); await settle(); h.status('B',{}); assert.equal(h.ops('close').length,1); finish(json(204)); await settle();
+  assert.equal(h.ops('close').length,2); assert.equal(h.ops('poll').length,0); assert.equal(h.notifications.length,0);
+});
+
+test('Native: нет публикаций вне главного локального Desktop или при отключённом сервисе', async t => {
+  for (const opts of [{url:'https://example.invalid/'},{url:'dsh-app://app:777/'},{subframe:true},{protocolVersion:undefined},{platform:'Linux'},{permission:'denied'}]) {
+    const h = mockNative(t, opts); h.pending('B','approval'); await settle(); assert.deepEqual(h.calls,[]);
+  }
+  const h = mockNative(t,{status:()=>json(200,{ready:false})}); h.pending('B','question'); await settle();
+  assert.deepEqual(h.calls.map(x=>x.op), ['status']); assert.equal(h.notifications.length,1);
+});
+
+test('Native: fallback при явном отказе; ошибка транспорта и 504 не дублируют возможно принятый баннер', async t => {
+  for (const status of [409,503,504,0]) {
+    const h = mockNative(t,{show:()=>{if(!status)throw new TypeError('network'); return json(status);}});
+    h.pending('B','question'); await settle(); assert.equal(h.ops('show').length,1);
+    const refused=[409,503].includes(status); assert.equal(h.notifications.length,Number(refused)); assert.equal(h.ops('poll').length,Number(!refused));
+    if (!refused) { h.polls.shift()([h.ops('show')[0].token]); await settle(); assert.deepEqual(h.opened,['B']); }
+  }
+});
+
+test('Native: добровольный тест №4 сохраняет чат с момента кнопки; или не планируется при ready:false', async t => {
+  const off = mockNative(t,{status:()=>json(200,{ready:false})}); assert.equal(await off.sendTest(),false); assert.equal(off.timers.size,0);
+  const h = mockNative(t); h.panel('settings'); assert.deepEqual(h.calls,[]); const started = h.sendTest(); h.select('B');
+  assert.equal(await started,true); h.focus(false); assert.equal(h.ops('show').length,0); h.tick(7000); await settle();
+  assert.equal(h.ops('show').length,1); const [s]=h.ops('show'); assert.equal(s.silent,true); assert.equal(s.title,'test.native.title:4');
+  h.polls.shift()([s.token]); await settle(); assert.deepEqual(h.opened,['A']); assert.equal(h.notifications.length,0);
+});
+
+test('Native: срок и пустой poll не производят непрерывных запросов после отзыва последней метки', async t => {
+  const h=mockNative(t); h.pending('B','approval'); await settle(); h.polls.shift()([]); await settle();
+  assert.equal(h.ops('poll').length,1); h.tick(1500); await settle(); assert.equal(h.ops('poll').length,2);
+  h.tick(86400000); await settle(); assert.equal(h.ops('close').length,1); assert.equal(h.timers.size,0);
+});
 
 for (const [kind, reason] of [['question', 'Какой вариант?'], ['approval', 'Нужно разрешение']]) {
   test(`В видимом A свой ${kind} не создаёт баннер, но ${kind} из B создаёт`, t => {

@@ -21,3 +21,11 @@ jobs:
         run: npm ci
       - name: Type check, static checks and notification routing
         run: npm test
+
+  windows-helper:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the Windows helper and run its offline self-test
+        shell: pwsh
+        run: ./scripts/Build-ReminderHost.ps1

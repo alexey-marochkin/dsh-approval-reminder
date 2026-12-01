@@ -9,7 +9,7 @@
 When a DeepSeek Harness chat needs an answer or approval, the plugin uses only the optional chime if you are already in that chat. If you are in another chat or the DSH window loses focus, the plugin requests a **Windows desktop notification** so you can open the chat that needs you. The same rule applies when a turn ends, if task-finished reminders are enabled.
 
 On Windows the client can be **DSH Desktop (Electron)** or **DSH Web in Microsoft Edge**. Windows treats these as different notification senders.
-The plugin is plain JavaScript — **no runtime dependencies, no build step** — and the Host half is an empty shell entry.
+In **0.10.0**, DSH Desktop on Windows x64 with a running local Host can [opt in](#install) to native notifications that open the originating chat via `dsh-reminder:`. Web and clients without the native channel keep using browser notifications. Showing a notification does not change focus; bringing the window forward and selecting the chat are separate things to check after a click.
 
 | Where you are when the event occurs | What to expect |
 | --- | --- |
@@ -103,6 +103,14 @@ dsh plugin --profile web add alexey-marochkin/dsh-approval-reminder
 
 Version 0.9.1 adds **Notification log** below the notification and sound settings. If it does not appear, check the selected profile and reload the DSH window or Edge tab.
 
+**Optional: native Desktop notifications (Windows x64, 0.10.0).** Installing the plugin and granting site permission do not register a URI handler. To opt in, run this in PowerShell from the plugin directory:
+
+```powershell
+./scripts/Set-ReminderProtocol.ps1 -Mode Enable
+```
+
+The script sets a consent flag for the **current Windows user**. The running local Host caches the bundled EXE in `%LOCALAPPDATA%/dsh-approval-reminder/bin` and registers `dsh-reminder:` in HKCU only. It leaves the standard `dsh:` handler unchanged. To withdraw consent, run `./scripts/Set-ReminderProtocol.ps1 -Mode Disable` while the Host is running so it removes its registration. Unloading the plugin also removes only its own entry. Web does not need the script.
+
 ## First-time permission
 
 Browsers only grant notification permission on a **user gesture**, so there are two paths — either one is enough:
@@ -110,19 +118,22 @@ Browsers only grant notification permission on a **user gesture**, so there are 
 - on the **first click or key press** after the page loads, the plugin asks once (at most once per page load);
 - or open **Settings → Notifications → Approval desktop notifications** and press **Enable**.
 
-Once granted, that row reads **Enabled** and gains a **Send a test notification** button. That same gesture also unlocks the chime's audio context (browsers only allow audio after a user gesture; without it the notification keeps the system sound).
+Once granted, that row reads **Enabled** and offers a [test button](#using-it-and-testing-the-channel). That same gesture also unlocks the chime's audio context (browsers only allow audio after a user gesture; without it the notification keeps the system sound).
 
 **DSH Web in Edge only:** if the site is blocked, open site permissions from the icon beside the address bar, allow notifications and reload the tab. **DSH Desktop** has no Edge address bar: check permission in DSH settings and the **DeepSeek Harness** sender in Windows.
 
 ## Using it and testing the channel
 
-**Check the Windows channel.** In **Settings → Notifications → Approval desktop notifications**, press **Send a test notification**. The test banner confirms that the site can display notifications. It is not tied to a chat and does not test chat switching.
+In **Settings → Notifications → Approval desktop notifications**, the test runs only when you choose to start it:
 
-**Check with two chats:**
+- **Windows x64 Desktop:** to test the native channel, [enable it](#install), open settings from chat **A**, and press **Show test banner in 7 seconds**. If the native channel is ready and the test is scheduled, the plugin captures **A** and closes settings. During the delay, select **B** and switch to another application. If a banner with your test number appears (for example, “DSH TEST #4 — open selected chat”), click it without returning to DSH first. Check two things separately: did DSH come to the foreground without `Alt+Tab`, and was **A** selected? If the native channel is unavailable, the test does not substitute a browser notification.
+- **DSH Web:** **Send a test notification** still checks browser notification delivery only. The test has no associated chat, so clicking it does not test navigation.
 
-1. In chat **A**, ask the agent to offer a choice using `ask_user_question`. Keep A selected and the window focused: the question appears in the chat, with no desktop banner. If **In-page reminder chime** is on, you should hear two short tones.
+**Separately, check a real question reminder with two chats** (the numbered test above does not need a question):
+
+1. When a real question with options (`ask_user_question`) appears in chat **A**, keep A selected and the window focused. The question stays visible in the chat, with no desktop banner. If **In-page reminder chime** is on, you should hear two short tones.
 2. Without answering, open chat **B** in the same DSH window. You should get one desktop notification titled “A choice is needed” with A’s name. Switching to another window instead of changing chats should give the same result.
-3. If you see a banner, click it and check whether **A** is selected with the question still waiting. If another application stays in front, use **Alt+Tab** to return to DSH: the plugin requests window focus, but Windows does not have to grant it. An approval request follows the same steps, with the title “Approval needed”.
+3. Click the banner text and check that **A** is selected with the question still waiting. To check window activation on the next real question, open **B** and switch to another application before the question arrives. Click the real banner without returning to DSH first. Check whether DSH came to the foreground. If it did not, use **Alt+Tab** and separately check which chat is selected. The test button does not create a real question.
 
 In **Settings → Notifications**:
 
@@ -135,8 +146,9 @@ In **Settings → Notifications**:
 
 1. Open **Settings → Notifications → Notification log** and press **Start recording**. Leave a question unanswered and switch to another chat or another application.
 2. Return to the log in the same DSH window (the same tab in Edge). Look for **Question**, not **Test**. **Open chat: chime, no banner** means the plugin did not request a banner; **Background chat: Windows notification requested** means it selected the desktop channel.
-3. **System notification created** means only that `new Notification(...)` returned an object. **Browser reported it was shown** means the platform sent a separate `show` event. Neither entry proves that a banner was visible on screen. If you saw the banner, click it and check whether it opens the chat with the question.
-4. Use **Copy log** if you need to share the result. Entries contain only local time, event type and channel or delivery stage — no chat names, question text or approval reasons. **Stop and clear this log** stops recording and removes the log from this window or tab.
+3. **System notification created** means the browser returned a `Notification` object or the local native sender accepted the request. **Browser reported it was shown** is a separate `show` event on the browser channel only. Neither entry proves that a banner was visible on screen. If you saw the banner, click it and check whether it opens the chat with the question.
+4. After clicking a regular browser notification from another application in Windows Desktop, look for **Requested the DSH window**, then **Request passed to Windows** or **Could not pass the request to Windows**. A handoff does not confirm that the window gained focus. These entries describe the Desktop fallback, not `dsh-reminder:` or the Web test.
+5. Use **Copy log** if you need to share the result. Entries contain only local time, event type and channel or delivery stage — no chat names, question text or approval reasons. **Stop and clear this log** stops recording and removes the log from this window or tab.
 
 ## Troubleshooting: no notification in fullscreen
 
@@ -156,15 +168,15 @@ If you heard only sound, use the [notification log](#notification-log) to find o
 | --- | --- |
 | Where the state comes from | Subscribe to the client's `uiSession.sessionStatus` (a plain `getSnapshot` / `subscribe` observable): approvals are `pendingInteraction.kind === 'approval'`, questions are `'question'` / `'plan-review'` (a `review` card that only replays history is skipped), completions are the `running` `true → false` transition |
 | When to announce | For each event, check three conditions: its chat is selected, the tab is visible and the window has focus. Only when all three hold is the desktop notification suppressed. Pending requests are checked again when the chat, focus or visibility changes. A desktop notification is not sent twice, and returning to its chat does not replay the chime. |
-| Notification tags | Questions, approvals and completions use short tags, stable for each combination of type and chat. A new notification of the same type for the same chat can replace an old one without including a long chat ID in the system tag. The click handler uses the full chat ID, not the tag. |
-| Questions and approvals | Notifications use `requireInteraction: true` while the request is pending. |
+| Browser notification tags | Questions, approvals and completions use short tags, stable for each combination of type and chat. A new notification of the same type for the same chat can replace an old one without including a long chat ID in the system tag. The click handler uses the full chat ID, not the tag. |
+| Questions and approvals | Browser notifications use `requireInteraction: true` while the request is pending. |
 | Completions | No `requireInteraction`: Windows may dismiss the notification. Subagent turns are skipped. |
 | Global reminder chime | Off by default (`localStorage`: `dsh-approval-reminder:chime`). When enabled and audio is available, the desktop notification is created with `silent`, and the plugin plays two short tones instead of the notification sound. |
 | In-page chime | Events in the selected chat use the existing Web Audio chime while the tab is visible and the window has focus. The `dsh-approval-reminder:in-page-chime` switch in `localStorage` is on by default. It needs an unlocked `AudioContext`, not notification permission. |
-| Click | `uiWorkspace.openSession(sessionId)` + `window.focus()` + `close()` |
+| Click on a regular browser notification | The client selects the originating chat with `uiWorkspace.openSession(sessionId)`, requests window focus and closes the banner. Only a genuine click in the main frame of Windows DSH Desktop while the app is in the background also sends an empty `POST /api/approval-reminder/activate` to the local authenticated Host endpoint. |
 | Failure handling | If the constructor throws or the platform sends an `error` event, the log records **Notification error** when recording is enabled. |
 | Cleanup | Subscriptions, gesture and visibility listeners, the settings page, and open notifications are all released with the plugin |
-| Host half | An empty shell (`index.js` is just `apply() {}`): no Service, no Tool, no Config, no session events |
+| Native Desktop channel | The dispatcher associates a random one-time token with the originating chat in memory. When you click, Windows passes the token to the `dsh-reminder:` handler and the client selects the associated chat with `uiWorkspace.openSession(sessionId)`. Showing the notification alone does not switch chats. |
 
 **Why not listen to `approval/request` / `user-questions/request`?** On the client those waterfalls are forwarded to every listener; any listener that returns a result (or wraps `next()`) can claim or block the Host panel, and registration order is not under our control. Reading the pending-interaction snapshot is read-only and cannot change an outcome.
 
@@ -173,9 +185,9 @@ If you heard only sound, use the [notification log](#notification-log) to find o
 ## Security and privacy
 
 - Reads the browser's existing Session status snapshot: the approval reason text and the question text (only for the notification body) — **no message content, no command text**.
-- **No network requests at all**; the notification is rendered by the local browser.
+- To display a native notification, the client sends its title and body (for example the question and chat name) to the local Windows sender through a protected Host route. No external service receives them. The `dsh-reminder:` URI contains only the random token: no chat ID or message text. The empty `/activate` request applies only to a browser notification clicked while Desktop is in the background.
 - **Never part of the decision and never answers for you**: no `approval/request` or `user-questions/request` listener, no policy, option or outcome changes.
-- Zero runtime dependencies: the only `require` is the `react` the Host already provides; no `@deepseek-ai/dsh-client-*` package is imported.
+- No additional npm packages are required at runtime: the client’s only `require` is the `react` the Host already provides; no `@deepseek-ai/dsh-client-*` package is imported.
 - Styling uses public theme tokens (`--dsw-alias-*`) only.
 
 ## Repository layout
@@ -183,20 +195,23 @@ If you heard only sound, use the [notification log](#notification-log) to find o
 | Path | Purpose |
 | --- | --- |
 | `client.js` | Client code for notifications, chimes, settings and the notification log (`// @ts-check`) |
-| `index.js` | Host-half shell (makes the package an installable Loader entry) |
+| `index.js`, `windows-activation.mjs` | Host entry point and window activation for browser notifications |
+| `native/ReminderHost.cs`, `native/ReminderHost.exe` | Source and bundled handler for native Windows x64 notifications |
+| `scripts/Set-ReminderProtocol.ps1`, `scripts/Build-ReminderHost.ps1` | Manage per-user consent and build the EXE, respectively |
 | `cordis.patch.yml` | The bundle's Loader patch: inserts the `approval-reminder` row |
 | `locale/en.json`, `locale/zh.json`, `locale/ru.json` | Plugin card title and description |
 | `icon.svg` | Plugin card icon |
 | `types/globals.d.ts` | Declarations for the loader's `require('react')` and `window.__ModuleLoader__` |
 | `types/dsh-client.d.ts` | Minimal local declarations of the DSH client contract (status snapshot, pending interaction, locale, slots) |
 | `jsconfig.json` | Type-check configuration (`checkJs` + `strict`) |
-| `scripts/check.mjs` | Dependency-free static checks (39 of them) |
+| `scripts/check.mjs` | Syntax, manifest, resource and documentation checks |
 | `scripts/notifications.test.mjs` | Tests for reminders across chat, focus and preference changes |
+| `scripts/activation.test.mjs` | Activation and local request handling tests without bringing a window forward |
 | `.github/workflows/check.yml` | CI: `npm ci` → `npm test` |
 
 ## Development
 
-No runtime dependencies and no build: `client.js` is the artifact the browser loads, `index.js` is the ES module the Host loads. Only two devDependencies (`typescript`, `@types/react`) exist, both for type checking.
+There is no build step for release users: the browser loads `client.js`, the Host loads `index.js`, and the package includes `native/ReminderHost.exe`. To rebuild it from `native/ReminderHost.cs` on Windows x64, run `./scripts/Build-ReminderHost.ps1`. The script uses the system `csc` compiler and runs the EXE with `--self-test` without displaying a notification. Only `typescript`, `@types/react` and `@types/node` are needed for type checking.
 
 ```powershell
 npm install              # dev dependencies only
@@ -206,7 +221,7 @@ npm test                 # type check, static checks and notification behaviour 
 
 `client.js` starts with `// @ts-check`; together with `jsconfig.json` (`checkJs`, `strict`) and `types/*.d.ts`, both `window.__ModuleLoader__` and `require('react')` are genuinely typed, and the DSH client contract is described by minimal local declarations. Editors such as VS Code therefore give completions and errors out of the box — **without importing any Harness client package**.
 
-The static checks cover: manifest fields and `exports` targets, locale metadata, the patch row, the `// @ts-check` opt-in, local paths in the docs (only placeholder drive paths are allowed), and the syntax of both JS files (compiled through `node:vm`, never executed).
+The static checks cover: manifest fields and `exports` targets, locale metadata, the patch row, the `// @ts-check` opt-in, local paths in the docs (only placeholder drive paths are allowed), and JavaScript syntax. The classic client script is parsed through `node:vm`; `node --check` checks the Host ES modules `index.js` and `windows-activation.mjs` without running them. Run `node --test scripts/activation.test.mjs` to test activation logic separately; it does not verify actual window focus.
 
 Project rules live in a local `AGENTS.md` (git-ignored, not published with the repository); read it before changing code: it lists the constraints that must not break, the fixed names, the release flow and the privacy rules.
 
@@ -216,25 +231,27 @@ Behaviour tests cover channel selection for visible and background chats, loss o
 
 - **0.9.0, manual check in DSH Desktop.** The test button produced a visible banner. A real question from a background chat produced only sound: the user saw no banner and could not test click navigation.
 - **0.9.1, tag length check.** On the test machine, the WinRT `Tag` setter rejected the previous 74-character system tag formed with a UUID and a local origin. It accepted the new tag (at most 41 characters with the same origin). This establishes tag acceptance only. [A similar issue in Electron](https://github.com/electron/electron/pull/54225).
-- **0.9.1, manual check in DSH Desktop.** In the [two-chat scenario](#using-it-and-testing-the-channel), the user saw the real background question’s banner and clicked it to return to the question. With another application in focus, the banner also appeared and its click selected the right chat. DSH remained behind that application; `Alt+Tab` revealed the already selected question.
+- **0.9.1, manual check in DSH Desktop.** The user saw a real question’s banner both while reading another chat and while working in another application. Both clicks selected the right chat. In the latter case DSH remained behind the other app: `Alt+Tab` revealed the already selected question.
+- **0.9.2, manual check in DSH Desktop.** The first attempt produced no visible banner. On a subsequent attempt the user saw the banner and clicked it. The log recorded the click and the handoff to Windows, but the DSH window remained in the background.
+- **Manual test #3 — separate prototype, not a feature of 0.9.2.** A temporary per-user `dsh-reminder:` handler received the diagnostic notification’s one-time token on click. Windows reported DSH as the foreground window, and the user confirmed it appeared without `Alt+Tab`. This trial did not switch chats. The temporary registration was removed. The end-to-end flow in 0.10.0 (click the banner → bring the window forward → select the chat with the waiting question) has not been manually verified.
 
 Not covered: headless / API Sessions, reminders after the page is closed, macOS / Linux desktop notifications, and multiple tabs open at the same time.
 
 ## Known limitations
 
-- Browser Sessions only; headless / API Sessions produce no notifications.
-- Chromium (Edge) on Windows does not support “allow / reject” actions on notifications, so a notification only reminds you — open the conversation to answer.
+- DSH Desktop or DSH Web must be open. A headless or API client alone does not display Windows notifications.
+- The plugin's notification has no “allow / reject” buttons; make the decision in the chat.
 - Whether a notification is actually displayed depends on Windows notification settings and Focus assist; the plugin cannot override that.
 - Edge or Windows may suppress the banner, for example during fullscreen video. **Global reminder chime** can provide an audible fallback if enabled and audio is available (see [Troubleshooting](#troubleshooting-no-notification-in-fullscreen)).
 - The chime needs an audio context unlocked by a user gesture: if the page was never clicked or typed into after loading, no sound is produced (browser autoplay policy); the notification then keeps the system sound, and the in-page chime stays silent too (it sounds after the first click or key press).
-- Turning off **In-page reminder chime** silences the selected chat while the tab is visible and the window has focus. A desktop banner does not replace the disabled chime in that chat; it is for events outside the visible chat and needs notification permission.
+- Turning off **In-page reminder chime** silences the selected chat while the tab is visible and the window has focus. A desktop banner does not replace the disabled chime in that chat; it is for events outside the visible chat.
 - The **In-page reminder chime** switch lives in browser `localStorage` under `dsh-approval-reminder:in-page-chime` (per origin): another port, another browser, or cleared site data falls back to the default (on).
 - With several tabs open, each page notifies about the requests it received.
 - After the tab is closed there are no reminders (no Service Worker / Push).
 - Task-finished notifications key off the running → idle transition only; they do not distinguish a completed turn from an aborted or failed one, and subagent Sessions are skipped.
 - The task-finished switch lives in browser `localStorage` (per origin): another port, another browser, or cleared site data falls back to the default (on).
 - A question notification only carries the **first question** (one request may contain several); the remaining questions and the options are visible only after opening the conversation.
-- Questions and approvals have no separate switches: their desktop notifications share the site's permission. **Enabled** under **Approval desktop notifications** describes that permission; it does not mean every event will produce a banner.
+- Questions and approvals have no separate switches: their browser notifications share the site's permission. **Enabled** under **Approval desktop notifications** describes that permission; it does not mean every event will produce a banner.
 - Styling and copy follow the DSH version; if a contract changes, `npm run typecheck` reports it first.
 
 ## Uninstall
@@ -243,7 +260,7 @@ Not covered: headless / API Sessions, reminders after the page is closed, macOS 
 dsh plugin --profile web remove dsh-approval-reminder
 ```
 
-Or disable / remove it from **Settings → Plugins**. Uninstalling removes the notifications and the settings page and leaves no Session data behind.
+Or disable or remove the plugin in **Settings → Plugins** in the appropriate profile. On unload, it removes its own `dsh-reminder:` registration from HKCU. The cached EXE may remain; disabling only the plugin also leaves the consent flag in place. Neither stores chat IDs or message text. To withdraw consent, use `-Mode Disable` before unloading the plugin.
 
 ## Market listing
 
@@ -258,7 +275,7 @@ Listing requirements: `package.json` declares `dsh.bundle`, the repository is at
 
 ## Version and changelog
 
-This guide describes version **0.9.1** of the fork (2026-12-01). See [CHANGELOG.md](CHANGELOG.md); the project follows semantic versioning — behaviour changes bump minor, documentation-only changes do not bump the version.
+This guide describes version **0.10.0** of the fork. See [CHANGELOG.md](CHANGELOG.md) for the version history.
 
 This repository is a fork of [In-clude/dsh-approval-reminder](https://github.com/In-clude/dsh-approval-reminder) with a Russian UI localization and Russian documentation (since 0.8.0).
 
