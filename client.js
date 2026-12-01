@@ -1124,6 +1124,8 @@ window.__ModuleLoader__.load({
       const refresh = React.useCallback(() => {
         try {
           const on = window.localStorage.getItem(DEBUG_PREF_KEY) === '1';
+          // readDebugLog() возвращает [] и при сбое: не выдаём недоступное хранилище за пустой журнал.
+          if (on) window.sessionStorage.getItem(DEBUG_LOG_KEY);
           setEnabled(on);
           setText(on ? diagnosticLines(t) : '');
         } catch (_error) {
@@ -1151,9 +1153,14 @@ window.__ModuleLoader__.load({
             window.localStorage.removeItem(DEBUG_PREF_KEY);
           } else {
             const log = window.sessionStorage;
-            log.setItem(DEBUG_LOG_KEY, log.getItem(DEBUG_LOG_KEY) ?? '[]');
+            const previous = log.getItem(DEBUG_LOG_KEY);
             window.localStorage.setItem(DEBUG_PREF_KEY, '1');
             writeWatchDiagnostic();
+            // debug() намеренно скрывает ошибку квоты. Считаем запись включённой лишь после сохранения первой строки.
+            if (log.getItem(DEBUG_LOG_KEY) === previous) {
+              window.localStorage.removeItem(DEBUG_PREF_KEY);
+              setFeedback('log.storage');
+            }
           }
         } catch (_error) { setFeedback('log.storage'); }
         refresh();
