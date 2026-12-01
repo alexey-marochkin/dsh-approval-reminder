@@ -6,6 +6,8 @@ import { Script } from 'node:vm';
 
 const client = new Script(readFileSync(new URL('../client.js', import.meta.url), 'utf8'), { filename: 'client.js' });
 const noop = () => {};
+const debugKey = 'dsh-approval-reminder:debug';
+const logKey = 'dsh-approval-reminder:log';
 
 // Каждый источник Cordis публикует только свои изменения: навигация не имитирует новый статус.
 function observable(initial) {
@@ -25,7 +27,7 @@ function observable(initial) {
 }
 
 // Запускает реальную фабрику клиента в отдельном окне без DOM, сети, динамиков и системных баннеров.
-function start(t, preferences = {}) {
+function start(t, preferences = {}, options = {}) {
   const current = observable({ key: 'A' });
   const panelInfo = observable({ activePanelId: null });
   const sessionStatus = observable(new Map());
@@ -33,6 +35,8 @@ function start(t, preferences = {}) {
   const opened = [];
   const warnings = [];
   const disposers = [];
+  const storage = new Map(options.storedLog ? [[logKey, options.storedLog]] : []);
+  let settings;
   let tones = 0;
   let focused = true;
   let focusCalls = 0;
@@ -46,6 +50,7 @@ function start(t, preferences = {}) {
   }
   window.focus = () => { focusCalls++; focus(true); };
   window.localStorage = { getItem: key => preferences[key] ?? null };
+  window.sessionStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)) };
   window.AudioContext = class {
     state = 'running';
     currentTime = 0;
@@ -58,11 +63,12 @@ function start(t, preferences = {}) {
     async close() {}
   };
   class Notification {
-    static permission = 'granted';
+    static permission = options.permission ?? 'granted';
     closed = false;
-    constructor(title, options) {
+    constructor(title, init) {
+      if (options.constructorError) throw options.constructorError;
       this.title = title;
-      Object.assign(this, options);
+      Object.assign(this, init);
       notifications.push(this);
     }
     close() { this.closed = true; }
@@ -74,7 +80,7 @@ function start(t, preferences = {}) {
     uiWorkspace: { openSession(id) { opened.push(id); current.publish({ key: id }); panelInfo.publish({ activePanelId: null }); } },
     sessions: { list: observable({ byId: { A: { displayTitle: 'Чат A' }, B: { displayTitle: 'Чат B' }, C: { origin: 'subagent' } } }) },
     locale: { register: () => noop, bind: () => (key, params) => params?.title ?? key, resolveText: text => text.ru ?? text },
-    slots: { inject: (_key, register) => register(), register: () => noop },
+    slots: { inject: (_key, register) => register(), register(entry) { settings = entry.inject(); return noop; } },
   };
   const ctx = {
     ...services,
@@ -84,7 +90,11 @@ function start(t, preferences = {}) {
   };
   t.after(() => {
     for (const dispose of disposers.reverse()) dispose();
-    assert.deepEqual(warnings, [], 'Клиент не должен скрывать ошибки каналов напоминания');
+    if (options.constructorError) {
+      assert.ok(warnings.every(args => args.includes(options.constructorError)), 'Не должно быть посторонних ошибок');
+    } else {
+      assert.deepEqual(warnings, [], 'Клиент не должен скрывать ошибки каналов напоминания');
+    }
   });
   window.__ModuleLoader__ = { load({ factory }) {
     const plugin = factory(name => {
@@ -93,7 +103,7 @@ function start(t, preferences = {}) {
     });
     plugin.apply(ctx);
   } };
-  client.runInNewContext({ window, document, Notification, console: { debug: noop, warn: (...args) => warnings.push(args) } });
+  client.runInNewContext({ window, document, Event, Notification, console: { debug: noop, warn: (...args) => warnings.push(args) } });
   document.dispatchEvent(new Event('pointerdown')); // Разблокировать тестовый AudioContext штатным жестом.
 
   // Заменяет запись одной сессии, сохраняя остальные одновременно ожидающие взаимодействия.
@@ -102,6 +112,8 @@ function start(t, preferences = {}) {
   }
   return {
     notifications, opened, status, focus,
+    sendTest: () => settings.sendTest(),
+    log: () => storage.get(logKey),
     tags: () => notifications.map(n => n.tag),
     get tones() { return tones; },
     get focusCalls() { return focusCalls; },
@@ -197,6 +209,24 @@ test('Клик открывает нужный чат и фокусирует о
   assert.equal(h.notifications[1].closed, false);
 });
 
+test('Для обычных session-UUID тег умещается в WinRT; клик сохраняет полный ID', t => {
+  const h = start(t);
+  const ids = ['session-00000000-0000-4000-8000-000000000001', 'session-00000000-0000-4000-8000-000000000002'];
+  for (const id of ids) {
+    h.pending(id, 'question', 'ask-1');
+    h.pending(id, 'approval', 'approve-2');
+    h.status(id, { running: true });
+    h.status(id, { running: false });
+  }
+  const tags = h.tags();
+  assert.equal(new Set(tags).size, 6, 'Теги разных чатов и видов не заменяют чужие баннеры');
+  assert.ok(tags.every(tag => /^[\x21-\x7e]{1,16}$/.test(tag)));
+  h.pending(ids[0], 'question', 'next');
+  assert.equal(h.tags().at(-1), tags[0], 'Тег чата не меняется между вопросами');
+  h.notifications.at(-1).onclick();
+  assert.deepEqual(h.opened, [ids[0]], 'Сокращение системного тега не изменяет адрес чата');
+});
+
 for (const enabled of [true, false]) {
   test(`Завершения ${enabled ? 'включены по умолчанию' : 'выключены'}: отдельные каналы A и B, без субагентов`, t => {
     const h = start(t, enabled ? {} : { 'dsh-approval-reminder:task-finished': '0' });
@@ -216,3 +246,85 @@ for (const enabled of [true, false]) {
     }
   });
 }
+
+// Читает настоящий формат журнала из изолированного sessionStorage, а не из console.debug.
+function routes(h, kind) {
+  const trace = JSON.parse(h.log() ?? '[]').filter(e => e.label === 'trace');
+  for (const e of trace) {
+    assert.deepEqual(Object.keys(e).sort(), ['at', 'details', 'label']);
+    assert.equal(typeof e.at, 'string');
+    assert.ok(Number.isFinite(Date.parse(e.at)));
+    assert.deepEqual(Object.keys(e.details).sort(), ['kind', 'route']);
+    assert.ok(['start', 'test', 'question', 'approval', 'done'].includes(e.details.kind));
+    assert.ok(['watching', 'unavailable', 'foreground', 'foreground-muted', 'background', 'no-permission', 'created', 'show', 'error', 'opened', 'closed'].includes(e.details.route));
+  }
+  return trace.filter(e => e.details.kind === kind).map(e => e.details.route);
+}
+
+test('Без согласия журнал не создаётся и старые записи не меняются', t => {
+  const h = start(t);
+  h.pending('B', 'question');
+  assert.equal(h.log(), undefined);
+  const old = JSON.stringify([{ at: '2026-01-02T03:04:05Z', label: 'old', details: {} }]);
+  const off = start(t, { [debugKey]: '0' }, { storedLog: old });
+  off.sendTest();
+  assert.equal(off.log(), old);
+});
+
+test('Видимый A: вопрос B идёт в фон; created без onshow не означает show', t => {
+  const legacy = { at: '2026-01-02T03:04:05Z', label: 'old', details: {} };
+  const h = start(t, { [debugKey]: '1' }, { storedLog: JSON.stringify([legacy]) });
+  assert.deepEqual(routes(h, 'start'), ['watching']);
+  assert.deepEqual(JSON.parse(h.log())[0], legacy);
+  h.pending('B', 'question');
+  assert.deepEqual(routes(h, 'question'), ['background', 'created']);
+  h.notifications[0].onerror(new Event('error'));
+  assert.deepEqual(routes(h, 'question'), ['background', 'created', 'error']);
+});
+
+test('Вопрос в самом A: foreground, а при уходе из A в B — background и created', t => {
+  const h = start(t, { [debugKey]: '1' });
+  h.pending('A', 'question');
+  assert.deepEqual(routes(h, 'question'), ['foreground']);
+  h.select('B');
+  assert.deepEqual(routes(h, 'question'), ['foreground', 'background', 'created']);
+  const [banner] = h.notifications;
+  banner.onshow(new Event('show'));
+  banner.onclick();
+  banner.onclose(new Event('close'));
+  assert.deepEqual(routes(h, 'question'), ['foreground', 'background', 'created', 'show', 'opened', 'closed']);
+});
+
+test('Отключённый сигнал в открытом чате отличим от запрета системного уведомления', t => {
+  const h = start(t, { [debugKey]: '1', 'dsh-approval-reminder:in-page-chime': '0' }, { permission: 'denied' });
+  h.pending('A', 'approval');
+  assert.deepEqual(routes(h, 'approval'), ['foreground-muted']);
+  h.select('B');
+  assert.equal(routes(h, 'approval').at(-1), 'no-permission');
+  assert.equal(h.sendTest(), false);
+  assert.deepEqual(routes(h, 'test'), ['no-permission']);
+  assert.deepEqual(h.notifications, []);
+});
+
+test('Синхронный отказ конструктора: error без created, show или содержимого запроса', t => {
+  const h = start(t, { [debugKey]: '1' }, { constructorError: new Error('закрытый-текст-исключения') });
+  h.status('B', {pendingInteraction: { kind: 'approval', sessionId: 'B', key: 'закрытый-ключ',
+    reason: 'закрытая-причина', toolName: 'закрытый-инструмент', arguments: { path: 'закрытый-путь' } }});
+  assert.deepEqual(routes(h, 'approval'), ['background', 'error']);
+  assert.equal(h.sendTest(), false);
+  assert.deepEqual(routes(h, 'test'), ['error']);
+  assert.doesNotMatch(h.log(), /закрыт|Чат B/);
+});
+
+test('Журнал: сообщения тестового баннера, вопроса и завершения различимы и обезличены', t => {
+  const h = start(t, { [debugKey]: '1' });
+  assert.equal(h.sendTest(), true);
+  assert.deepEqual(routes(h, 'test'), ['created']);
+  const chat = 'закрытый-id-чата';
+  h.status(chat, { running: true, pendingInteraction: { kind: 'question', sessionId: chat, key: 'закрытый-ключ',
+    questions: [{ question: 'закрытый-вопрос', options: [{ label: 'закрытый-ответ' }] }] } });
+  assert.deepEqual(routes(h, 'question'), ['background', 'created']);
+  h.status(chat, {running: false});
+  assert.deepEqual(routes(h, 'done'), ['background', 'created']);
+  assert.doesNotMatch(h.log(), /закрыт/);
+});

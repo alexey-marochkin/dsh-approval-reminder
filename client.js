@@ -32,6 +32,24 @@ window.__ModuleLoader__.load({
       'question.title': '需要你的选择',
       'question.body': '智能体在等你从选项里选一个',
       'section.nav': '通知提醒',
+      'log.title': '通知日志',
+      'log.help': '开始记录后，切换到另一个会话，等待真实问题，再回到这里。仅记录时间、事件类型和通知方式，不记录会话名称或问题内容。',
+      'log.enable': '开始记录',
+      'log.disable': '停止并清除本页日志',
+      'log.empty': '还没有通知事件。可以先点击上方的“发送测试通知”。',
+      'log.recent': '最近事件（本地时间，最新在前）',
+      'log.notice': '浏览器报告已显示，并不代表你一定看到了 Windows 横幅。',
+      'log.copy': '复制日志',
+      'log.copied': '日志已复制',
+      'log.manual': '请选择日志文本，然后按 Ctrl+C。',
+      'log.storage': '无法保存或读取日志。请检查浏览器是否允许本地存储。',
+      'log.kind.start': '会话监听', 'log.kind.test': '测试', 'log.kind.question': '问题',
+      'log.kind.approval': '审批', 'log.kind.done': '任务完成',
+      'log.route.watching': '已连接', 'log.route.unavailable': '未连接',
+      'log.route.foreground': '当前会话：提示音，不弹窗', 'log.route.foreground-muted': '当前会话：无声，不弹窗',
+      'log.route.background': '后台会话：发送 Windows 通知', 'log.route.no-permission': '没有通知权限',
+      'log.route.created': '已创建系统通知', 'log.route.show': '浏览器报告已显示',
+      'log.route.error': '通知出错', 'log.route.opened': '已点击通知', 'log.route.closed': '通知已关闭',
       'row.title': '审批桌面通知',
       'row.description': '如果其他会话需要审批或等你回答问题，或者 DSH 窗口未聚焦，将显示 Windows 桌面通知。点击通知可打开对应会话。',
       'row.granted': '已开启',
@@ -67,6 +85,22 @@ window.__ModuleLoader__.load({
       'question.title': 'A choice is needed',
       'question.body': 'The agent is waiting for you to pick an option',
       'section.nav': 'Notifications',
+      'log.title': 'Notification log',
+      'log.help': 'Start recording, open a different chat and wait for a real question, then come back here. Only the time, event type and channel are shown, never chat names or question text.',
+      'log.enable': 'Start recording', 'log.disable': 'Stop and clear this log',
+      'log.empty': 'No notification events yet. Try “Send a test notification” above.',
+      'log.recent': 'Recent events (local time, newest first)',
+      'log.notice': 'Even if the browser reports a notification was shown, that does not prove a Windows banner was visible.',
+      'log.copy': 'Copy log', 'log.copied': 'Log copied',
+      'log.manual': 'Select the log text and press Ctrl+C.',
+      'log.storage': 'The log could not be saved or read. Check that the browser allows local storage.',
+      'log.kind.start': 'Chat monitoring', 'log.kind.test': 'Test', 'log.kind.question': 'Question',
+      'log.kind.approval': 'Approval', 'log.kind.done': 'Task finished',
+      'log.route.watching': 'Connected', 'log.route.unavailable': 'Not connected',
+      'log.route.foreground': 'Open chat: chime, no banner', 'log.route.foreground-muted': 'Open chat: silent, no banner',
+      'log.route.background': 'Background chat: Windows notification requested', 'log.route.no-permission': 'No notification permission',
+      'log.route.created': 'System notification created', 'log.route.show': 'Browser reported it was shown',
+      'log.route.error': 'Notification error', 'log.route.opened': 'Notification clicked', 'log.route.closed': 'Notification closed',
       'row.title': 'Approval desktop notifications',
       'row.description': 'Show a Windows notification for questions and approvals when you are in another chat or DSH is not focused. Click it to open the chat that needs you.',
       'row.granted': 'Enabled',
@@ -102,6 +136,22 @@ window.__ModuleLoader__.load({
       'question.title': 'Требуется ваш выбор',
       'question.body': 'Агент ждёт, пока вы выберете один из вариантов',
       'section.nav': 'Уведомления',
+      'log.title': 'Журнал уведомлений',
+      'log.help': 'Включите запись, перейдите в другой чат и дождитесь вопроса. Затем вернитесь сюда. В журнале только время, тип события и способ уведомления — без названий чатов и текстов вопросов.',
+      'log.enable': 'Включить запись', 'log.disable': 'Выключить и очистить журнал',
+      'log.empty': 'Событий пока нет. Для проверки нажмите «Отправить тестовое уведомление» выше.',
+      'log.recent': 'Последние события (местное время, сначала новые)',
+      'log.notice': 'Даже если браузер сообщил о показе уведомления, это не означает, что баннер Windows был виден на экране.',
+      'log.copy': 'Скопировать журнал', 'log.copied': 'Журнал скопирован',
+      'log.manual': 'Выделите текст журнала и нажмите Ctrl+C.',
+      'log.storage': 'Не удалось сохранить или прочитать журнал. Проверьте, разрешено ли браузеру локальное хранение данных.',
+      'log.kind.start': 'Источник событий чатов', 'log.kind.test': 'Тест', 'log.kind.question': 'Вопрос',
+      'log.kind.approval': 'Одобрение', 'log.kind.done': 'Завершение задачи',
+      'log.route.watching': 'Подключён', 'log.route.unavailable': 'Не подключён',
+      'log.route.foreground': 'Открытый чат: сигнал без баннера', 'log.route.foreground-muted': 'Открытый чат: без звука и баннера',
+      'log.route.background': 'Фоновый чат: запрошено уведомление Windows', 'log.route.no-permission': 'Нет разрешения на уведомления',
+      'log.route.created': 'Системное уведомление создано', 'log.route.show': 'Браузер сообщил о показе',
+      'log.route.error': 'Ошибка уведомления', 'log.route.opened': 'Нажатие на уведомление', 'log.route.closed': 'Уведомление закрыто',
       'row.title': 'Уведомления об одобрении',
       'row.description': 'Если вопрос или запрос на одобрение ждёт в другом чате либо окно DSH не в фокусе, появится уведомление Windows. Нажмите его, чтобы перейти в нужный чат.',
       'row.granted': 'Включено',
@@ -169,6 +219,17 @@ window.__ModuleLoader__.load({
      */
     function requestKey(sessionId, interaction) {
       return String(interaction.key === undefined ? sessionId : interaction.key);
+    }
+
+    /** Electron 44 передаёт origin и tag в WinRT без сокращения. Полный ID чата нужен только обработчику клика.
+     * @param {'question'|'approval'|'done'} kind @param {string} sessionId */
+    function toastTag(kind, sessionId) {
+      const tag = 'dsh-' + kind + ':' + sessionId;
+      if (/^[\x21-\x7e]{1,16}$/.test(tag)) return tag;
+      // 64-битный FNV-1a сохраняет стабильную метку чата без длинного UUID в системном теге.
+      let hash = 0xcbf29ce484222325n;
+      for (let i = 0; i < sessionId.length; i++) hash = BigInt.asUintN(64, (hash ^ BigInt(sessionId.charCodeAt(i))) * 0x100000001b3n);
+      return 'dr' + kind[0] + hash.toString(36);
     }
 
     /**
@@ -330,7 +391,29 @@ window.__ModuleLoader__.load({
         if (entries.length > 100) entries.splice(0, entries.length - 100);
         window.sessionStorage.setItem(DEBUG_LOG_KEY, JSON.stringify(entries));
         console.debug('[approval-reminder]', label, details);
+        if (label === 'trace') window.dispatchEvent(new Event('dsh-approval-reminder:diagnostic'));
       } catch (_error) { /* logging is best-effort */ }
+    }
+
+    let watchingChats = false;
+
+    /** Показывает, подключена ли подписка на реальные запросы, а не только тестовая кнопка. */
+    function writeWatchDiagnostic() {
+      trace('start', watchingChats ? 'watching' : 'unavailable');
+    }
+
+    /** Записывает только тип события и этап доставки, без текста и идентификаторов. @param {string} kind @param {string} route */
+    function trace(kind, route) {
+      debug('trace', { kind, route });
+    }
+
+    /** Создание уведомления не доказывает показ баннера: события платформы записываются отдельно.
+     * @param {Notification} notification @param {string} kind */
+    function observeNotification(notification, kind) {
+      trace(kind, 'created');
+      notification.onshow = () => trace(kind, 'show');
+      notification.onerror = () => trace(kind, 'error');
+      notification.onclose = () => trace(kind, 'closed');
     }
 
     /**
@@ -519,8 +602,12 @@ window.__ModuleLoader__.load({
         this.selectedChat = () => panel.getSnapshot().activePanelId === null ? current.getSnapshot().key : undefined;
         const sync = () => this.sync();
         const stops = [status.subscribe(sync), current.subscribe(sync), panel.subscribe(sync)];
+        watchingChats = true;
+        writeWatchDiagnostic();
         sync();
         return () => {
+          watchingChats = false;
+          writeWatchDiagnostic();
           for (const stop of stops) stop();
           this.status = undefined;
           this.selectedChat = () => undefined;
@@ -546,6 +633,8 @@ window.__ModuleLoader__.load({
         }
         if (state.permission !== 'granted') {
           if (inPageSound) this.deps.playAlertSound();
+          for (const interaction of pending.values()) trace(isQuestionInteraction(interaction) ? 'question' : 'approval', 'no-permission');
+          if (readDonePref() && finished.some(id => id !== visibleChat && !this.deps.isSubagent(id))) trace('done', 'no-permission');
           debug('reminder skipped: notification permission is not granted', { ...state, pendingKinds });
           return;
         }
@@ -589,13 +678,14 @@ window.__ModuleLoader__.load({
        */
       takeInPageChime(sessionId, interaction, finished) {
         if (!interaction && !finished) return false;
-        if (!this.deps.inPageChimeEnabled() || !this.deps.chimeReady()) {
-          debug('in-page chime skipped', reminderState());
-          return false;
-        }
         const key = interaction && requestKey(sessionId, interaction);
         const fresh = key !== undefined && this.chimed.get(sessionId) !== key && this.delivered.get(sessionId) !== key;
         const completion = finished && readDonePref() && !this.deps.isSubagent(sessionId);
+        const audible = this.deps.inPageChimeEnabled() && this.deps.chimeReady();
+        const route = audible ? 'foreground' : 'foreground-muted';
+        if (fresh && interaction) trace(isQuestionInteraction(interaction) ? 'question' : 'approval', route);
+        if (completion) trace('done', route);
+        if (!audible) return false;
         if (fresh) this.chimed.set(sessionId, key);
         if (fresh || completion) debug('in-page chime played', { fresh, completions: Number(completion) });
         return fresh || completion;
@@ -692,15 +782,18 @@ window.__ModuleLoader__.load({
        * @returns {boolean} whether a notification was created
        */
       test() {
-        if (readPermission() !== 'granted') return false;
+        if (readPermission() !== 'granted') { trace('test', 'no-permission'); return false; }
         const t = this.deps.translate();
         try {
           const notification = new Notification(t('notify.test.title'), { body: t('notify.test.body') });
+          observeNotification(notification, 'test');
           notification.onclick = () => {
+            trace('test', 'opened');
             try { notification.close(); } catch (_error) { /* already closed */ }
           };
           return true;
         } catch (error) {
+          trace('test', 'error');
           this.deps.report(error);
           return false;
         }
@@ -737,12 +830,8 @@ window.__ModuleLoader__.load({
       raise(sessionId, interaction, silent) {
         const t = this.deps.translate();
         const question = isQuestionInteraction(interaction);
-        const reason = this.describe(interaction, t);
-        const title = this.deps.sessionTitle(sessionId);
-        const sessionLine = t('notify.session', {
-          title: typeof title === 'string' && title !== '' ? title : t('notify.untitled'),
-        });
-        const body = reason === '' ? sessionLine : reason + '\n' + sessionLine;
+        const kind = question ? 'question' : 'approval';
+        trace(kind, 'background');
         /** @type {{ key: string, notification: Notification | null }} */
         const entry = {
           key: requestKey(sessionId, interaction),
@@ -752,19 +841,26 @@ window.__ModuleLoader__.load({
         // retried on every later snapshot change.
         this.notified.set(sessionId, entry);
         try {
+          const reason = this.describe(interaction, t);
+          const title = this.deps.sessionTitle(sessionId);
+          const sessionLine = t('notify.session', { title: title || t('notify.untitled') });
+          const body = reason === '' ? sessionLine : reason + '\n' + sessionLine;
           const notification = new Notification(question ? t('question.title') : t('notify.title'), {
             body,
-            tag: (question ? 'dsh-question:' : 'dsh-approval:') + String(sessionId),
+            tag: toastTag(kind, sessionId),
             requireInteraction: true,
             silent,
           });
           entry.notification = notification;
+          observeNotification(notification, kind);
           notification.onclick = () => {
+            trace(kind, 'opened');
             this.deps.openSession(sessionId);
             try { window.focus(); } catch (_error) { /* focus is best-effort */ }
             try { notification.close(); } catch (_error) { /* already closed */ }
           };
         } catch (error) {
+          trace(kind, 'error');
           this.deps.report(error);
         }
       }
@@ -797,24 +893,26 @@ window.__ModuleLoader__.load({
        */
       raiseDone(sessionId, silent) {
         const t = this.deps.translate();
-        const title = this.deps.sessionTitle(sessionId);
-        const sessionLine = t('notify.session', {
-          title: typeof title === 'string' && title !== '' ? title : t('notify.untitled'),
-        });
+        trace('done', 'background');
         this.closeDone(sessionId);
         try {
+          const title = this.deps.sessionTitle(sessionId);
+          const sessionLine = t('notify.session', { title: title || t('notify.untitled') });
           const notification = new Notification(t('done.title'), {
             body: sessionLine,
-            tag: 'dsh-done:' + String(sessionId),
+            tag: toastTag('done', sessionId),
             silent,
           });
           this.doneToasts.set(sessionId, notification);
+          observeNotification(notification, 'done');
           notification.onclick = () => {
+            trace('done', 'opened');
             this.deps.openSession(sessionId);
             try { window.focus(); } catch (_error) { /* focus is best-effort */ }
             try { notification.close(); } catch (_error) { /* already closed */ }
           };
         } catch (error) {
+          trace('done', 'error');
           this.deps.report(error);
         }
       }
@@ -996,6 +1094,95 @@ window.__ModuleLoader__.load({
       write: writeInPageSoundPref,
     });
 
+    /** Читает только разрешённые поля журнала: время и два известных кода; старые отладочные записи скрыты.
+     * @param {Translate} t
+     */
+    function diagnosticLines(t) {
+      const kinds = ['start', 'test', 'question', 'approval', 'done'];
+      const routes = ['watching', 'unavailable', 'foreground', 'foreground-muted', 'background', 'no-permission', 'created', 'show', 'error', 'opened', 'closed'];
+      const lines = [];
+      for (const entry of readDebugLog().reverse()) {
+        if (entry?.label !== 'trace' || !entry.details || typeof entry.at !== 'string') continue;
+        const { kind, route } = entry.details;
+        if (typeof kind !== 'string' || typeof route !== 'string' || !kinds.includes(kind) || !routes.includes(route)) continue;
+        const at = new Date(entry.at);
+        if (!Number.isFinite(at.getTime())) continue;
+        lines.push(`${at.toLocaleTimeString()} — ${t('log.kind.' + kind)}: ${t('log.route.' + route)}`);
+        if (lines.length === 20) break;
+      }
+      return lines.join('\n');
+    }
+
+    /** Показывает журнал этой вкладки и позволяет передать в чат только тот текст, который виден на экране.
+     * @param {{ t: Translate }} props
+     */
+    function NotificationLog({ t }) {
+      const [enabled, setEnabled] = React.useState(false);
+      const [text, setText] = React.useState('');
+      const [feedback, setFeedback] = React.useState('');
+      const area = React.useRef(/** @type {HTMLTextAreaElement | null} */ (null));
+      const refresh = React.useCallback(() => {
+        try {
+          const on = window.localStorage.getItem(DEBUG_PREF_KEY) === '1';
+          setEnabled(on);
+          setText(on ? diagnosticLines(t) : '');
+        } catch (_error) {
+          setEnabled(false);
+          setText('');
+          setFeedback('log.storage');
+        }
+      }, [t]);
+      React.useEffect(() => {
+        window.addEventListener('dsh-approval-reminder:diagnostic', refresh);
+        window.addEventListener('storage', refresh);
+        refresh();
+        return () => {
+          window.removeEventListener('dsh-approval-reminder:diagnostic', refresh);
+          window.removeEventListener('storage', refresh);
+        };
+      }, [refresh]);
+
+      // Проверяет доступность хранилища до включения записи; отключение удаляет журнал этой вкладки.
+      const toggle = () => {
+        setFeedback('');
+        try {
+          if (enabled) {
+            window.sessionStorage.removeItem(DEBUG_LOG_KEY);
+            window.localStorage.removeItem(DEBUG_PREF_KEY);
+          } else {
+            const log = window.sessionStorage;
+            log.setItem(DEBUG_LOG_KEY, log.getItem(DEBUG_LOG_KEY) ?? '[]');
+            window.localStorage.setItem(DEBUG_PREF_KEY, '1');
+            writeWatchDiagnostic();
+          }
+        } catch (_error) { setFeedback('log.storage'); }
+        refresh();
+      };
+      // Если буфер обмена недоступен, выделяет тот же текст для обычного копирования с клавиатуры.
+      const copy = async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setFeedback('log.copied');
+        } catch (_error) {
+          area.current?.focus();
+          area.current?.select();
+          setFeedback('log.manual');
+        }
+      };
+      return h('section', { 'aria-label': t('log.title'), style: { padding: '16px 0' } },
+        h('h3', { className: 'dsh-approval-reminder-title', style: { margin: 0 } }, t('log.title')),
+        h('p', { className: 'dsh-approval-reminder-description' }, t('log.help')),
+        h('div', { className: 'dsh-approval-reminder-actions', style: { flexWrap: 'wrap' } },
+          h('button', { type: 'button', className: 'dsh-approval-reminder-button', onClick: toggle }, t(enabled ? 'log.disable' : 'log.enable')),
+          enabled && text ? h('button', { type: 'button', className: 'dsh-approval-reminder-button', onClick: copy }, t('log.copy')) : null),
+        enabled && !text ? h('p', { className: 'dsh-approval-reminder-description' }, t('log.empty')) : null,
+        enabled && text ? h('label', { className: 'dsh-approval-reminder-description', style: { display: 'block' } },
+          t('log.recent'), h('textarea', { ref: area, readOnly: true, rows: Math.min(7, text.split('\n').length + 1), value: text,
+            style: { width: '100%', boxSizing: 'border-box', resize: 'vertical', display: 'block', marginTop: 4, padding: 6, font: 'inherit', color: 'var(--dsw-alias-label-primary)', background: 'var(--dsw-alias-bg-base)', border: '1px solid var(--dsw-alias-border-l2)', borderRadius: 6 } })) : null,
+        enabled ? h('p', { className: 'dsh-approval-reminder-description' }, t('log.notice')) : null,
+        h('div', { role: 'status', className: 'dsh-approval-reminder-description' }, feedback ? t(feedback) : ''));
+    }
+
     /**
      * The notifications settings page: one left-nav entry that owns the four
      * preference rows (approval notifications, task-finished notifications, the
@@ -1018,6 +1205,7 @@ window.__ModuleLoader__.load({
         h(CompletionReminderRow, { key: 'done', t: props.t }),
         h(SoundReminderRow, { key: 'sound', t: props.t, playSound: props.playSound }),
         h(InPageSoundRow, { key: 'in-page', t: props.t, playSound: props.playSound }),
+        h(NotificationLog, { key: 'diagnostic', t: props.t }),
       ]);
     }
 
