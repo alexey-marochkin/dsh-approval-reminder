@@ -259,7 +259,7 @@ internal static class ReminderHost {
         void Show(string host, string silent, string title, string body) {
             if ((silent != "0" && silent != "1") || byHost.ContainsKey(host) || byHost.Count >= Capacity || notifier.Setting != NotificationSetting.Enabled) throw new FormatException();
             var e = new Entry { host = host, nonce = Guid.NewGuid().ToString("N"), deadline = clock.ElapsedMilliseconds + 86400000L };
-            var xml = new ToastXml(); xml.LoadXml("<toast activationType='protocol' launch='"+ Prefix + e.nonce +"'><visual><binding template='ToastGeneric'><text>"+SecurityElement.Escape(Text(title,160))+"</text><text>"+SecurityElement.Escape(Text(body,2048))+"</text></binding></visual>"+(silent == "1" ? "<audio silent='true'/>" : "")+"</toast>");
+            var xml = new ToastXml(); xml.LoadXml("<toast activationType='protocol' duration='long' launch='"+ Prefix + e.nonce +"'><visual><binding template='ToastGeneric'><text>"+SecurityElement.Escape(Text(title,160))+"</text><text>"+SecurityElement.Escape(Text(body,2048))+"</text></binding></visual>"+(silent == "1" ? "<audio silent='true'/>" : "")+"</toast>");
             e.tag = e.nonce.Substring(0,16); foreach (var active in byHost.Values) if (active.tag == e.tag) throw new IOException();
             e.toast = new ToastNotification(xml) { Tag = e.tag, Group = Group, ExpirationTime = DateTimeOffset.UtcNow.AddDays(1) };
             e.failed = delegate { lock(gate) { Entry live; if (!stopping.WaitOne(0) && byNonce.TryGetValue(e.nonce, out live) && live == e) { Drop(e); Emit("FAILED " + host); } } };

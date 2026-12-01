@@ -1,6 +1,6 @@
 {
   "name": "dsh-approval-reminder",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "type": "module",
   "description": "Windows-уведомления в DeepSeek Harness Web, когда команда ждёт одобрения, агент задаёт вопрос или задача завершена. Русская локализация (форк In-clude/dsh-approval-reminder).",
   "keywords": [
