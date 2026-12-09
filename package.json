@@ -1,5 +1,5 @@
 {
-  "name": "dsh-approval-reminder",
+  "name": "@devos-dsh/dsh-approval-reminder",
   "version": "0.10.1",
   "type": "module",
   "description": "Windows-уведомления в DeepSeek Harness Web, когда команда ждёт одобрения, агент задаёт вопрос или задача завершена. Русская локализация (форк In-clude/dsh-approval-reminder).",
@@ -24,9 +24,10 @@
   "bugs": {
     "url": "https://github.com/alexey-marochkin/dsh-approval-reminder/issues"
   },
-  "homepage": "https://github.com/alexey-marochkin/dsh-approval-reminder#readme",
+  "homepage": "https://devos.aicent.ru/dsh-plugins/dsh-approval-reminder/",
   "engines": {
-    "node": ">=20"
+    "node": ">=20",
+    "dsh": ">=0.2.1-0 <0.4.0-0"
   },
   "main": "./index.js",
   "icon": "./icon.svg",
@@ -84,5 +85,8 @@
         "@deepseek-ai/dsh-client-ui-settings-general"
       ]
     }
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

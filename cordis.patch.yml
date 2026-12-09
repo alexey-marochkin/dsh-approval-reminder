@@ -1,4 +1,4 @@
 # Запись Loader для клиентских уведомлений и активации локального Desktop.
 - insert:
     - id: approval-reminder
-      name: 'dsh-approval-reminder'
+      name: '@devos-dsh/dsh-approval-reminder'

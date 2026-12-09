@@ -159,7 +159,7 @@ if (metaKeys.length === 2 && metaKeys[0] !== metaKeys[1]) {
 // ---- bundle patch -----------------------------------------------------------
 if (assertFile('cordis.patch.yml', 'patch')) {
   const patch = readText('cordis.patch.yml');
-  for (const needle of ['id: approval-reminder', "name: 'dsh-approval-reminder'"]) {
+  for (const needle of ['id: approval-reminder', "name: '@devos-dsh/dsh-approval-reminder'"]) {
     if (patch.includes(needle)) pass(`patch: ${needle}`);
     else fail(`patch: cordis.patch.yml must contain ${needle}`);
   }

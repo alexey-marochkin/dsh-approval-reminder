@@ -13,7 +13,7 @@
  * (`exports["./client"]`).
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-approval-reminder',
+  id: '@devos-dsh/dsh-approval-reminder',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
