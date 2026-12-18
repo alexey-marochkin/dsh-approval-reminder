@@ -53,6 +53,12 @@ interface SnapshotSource<T> {
   getSnapshot(): T;
   subscribe(listener: () => void): () => void;
 }
+/**
+ * Таблица статусов сессий `uiSession.sessionStatus`: начиная с DSH 0.3.0 это
+ * отдельный sub-service пакета `@deepseek-ai/dsh-client-ui-session-status`,
+ * поэтому потребитель обязан указывать `'uiSession.sessionStatus'` в списке `inject`
+ * (на DSH 0.2.x поддерживается чтение поля `uiSession.sessionStatus`).
+ */
 type SessionStatusObservable = SnapshotSource<ReadonlyMap<string, SessionStatusEntry>>;
 type MainChatObservable = SnapshotSource<{ readonly key?: string }>;
 type MainPanelObservable = SnapshotSource<{ readonly activePanelId: string | null }>;

@@ -1470,10 +1470,33 @@ window.__ModuleLoader__.load({
       };
       const notifier = new ReminderNotifier(deps);
 
+      // Начиная с DSH 0.3.0 таблица статусов сессий вынесена из `uiSession` в пакет
+      // `@deepseek-ai/dsh-client-ui-session-status`, регистрирующий sub-service
+      // `uiSession.sessionStatus` (Cordis отклоняет чтение sub-service без явного inject).
+      // На DSH 0.2.x `sessionStatus` остаётся обычным полем объекта `uiSession`.
       ctx.inject(['uiSession', 'layout'], (scope) => {
-        const uiSession = /** @type {{ sessionStatus: SessionStatusObservable, adapter: { current: MainChatObservable } }} */ (scope.get('uiSession'));
+        const uiSession = /** @type {{ sessionStatus?: SessionStatusObservable, adapter: { current: MainChatObservable } }} */ (scope.get('uiSession'));
         const layout = /** @type {{ panelInfo: MainPanelObservable }} */ (scope.get('layout'));
-        scope.effect(() => notifier.watch(uiSession.sessionStatus, uiSession.adapter.current, layout.panelInfo), 'approval-reminder: chat notifications');
+        if (uiSession === undefined || layout === undefined) return;
+        let subServiceActive = false;
+        scope.inject(['uiSession.sessionStatus'], (statusScope) => {
+          const status = /** @type {SessionStatusObservable | undefined} */ (statusScope.get('uiSession.sessionStatus'));
+          if (status === undefined || typeof status.subscribe !== 'function') return;
+          subServiceActive = true;
+          statusScope.effect(() => notifier.watch(status, uiSession.adapter.current, layout.panelInfo), 'approval-reminder: chat notifications');
+        });
+        if (subServiceActive) return;
+        /** @type {SessionStatusObservable | undefined} */
+        let legacyStatus;
+        try {
+          legacyStatus = uiSession.sessionStatus;
+        } catch (_error) {
+          // В DSH 0.3.0 чтение зарегистрированного sub-service без inject бросает исключение;
+          // подписка выполнится через `scope.inject(['uiSession.sessionStatus'], ...)` выше.
+          legacyStatus = undefined;
+        }
+        if (legacyStatus === undefined || typeof legacyStatus.subscribe !== 'function') return;
+        scope.effect(() => notifier.watch(legacyStatus, uiSession.adapter.current, layout.panelInfo), 'approval-reminder: chat notifications');
       });
 
       ctx.effect(() => {

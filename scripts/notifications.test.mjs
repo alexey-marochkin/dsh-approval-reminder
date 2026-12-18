@@ -114,18 +114,57 @@ function start(t, preferences = {}, options = {}) {
   }
 
   window.Notification = Notification;
+  const uiSession = { adapter: { current } };
+  if (options.legacySessionStatus) {
+    uiSession.sessionStatus = sessionStatus;
+  } else {
+    Object.defineProperty(uiSession, 'sessionStatus', {
+      enumerable: true,
+      get() { throw new Error('cannot get property "uiSession.sessionStatus" without inject'); },
+    });
+  }
   const services = {
-    uiSession: { adapter: { current }, sessionStatus },
+    uiSession,
     layout: { panelInfo },
     uiWorkspace: { openSession(id) { opened.push(id); current.publish({ key: id }); panelInfo.publish({ activePanelId: null }); } },
     sessions: { list: observable({ byId: { A: { displayTitle: 'Чат A' }, B: { displayTitle: 'Чат B' }, C: { origin: 'subagent' } } }) },
     locale: { register: () => noop, bind: () => (key, params) => params?.number ? `${key}:${params.number}` : params?.title ?? key, resolveText: text => text.ru ?? text },
     slots: { inject: (_key, register) => register(), register(entry) { settings = entry.inject(); return noop; } },
   };
+  if (!options.legacySessionStatus && !options.deferSessionStatus) {
+    services['uiSession.sessionStatus'] = sessionStatus;
+  }
+  const registered = new Map(Object.entries(services));
+  const pendingInjects = [];
+  // Создаёт функцию inject, накапливающую разрешённые сервисы и sub-service в дочернем scope.
+  function createInject(inheritedAllowed) {
+    return (names, run) => {
+      const nextAllowed = new Set(inheritedAllowed);
+      for (const name of names) nextAllowed.add(name);
+      const tryRun = () => {
+        if (!names.every(name => registered.has(name))) return false;
+        run(makeScope(nextAllowed));
+        return true;
+      };
+      if (!tryRun()) pendingInjects.push(tryRun);
+      return noop;
+    };
+  }
+  // Моделирует строгий scope Cordis: чтение незапрошенного сервиса или sub-service бросает ошибку.
+  function makeScope(allowed) {
+    return {
+      get(name) {
+        if (!allowed.has(name)) throw new Error(`cannot get property "${name}" without inject`);
+        return registered.get(name);
+      },
+      inject: createInject(allowed),
+      effect(run) { const dispose = run() ?? noop; disposers.push(dispose); return dispose; },
+    };
+  }
   const ctx = {
     ...services,
-    get: name => services[name],
-    inject(names, run) { if (names.every(name => name in services)) run(ctx); return noop; },
+    get: name => registered.get(name),
+    inject: createInject(new Set()),
     effect(run) { const dispose = run() ?? noop; disposers.push(dispose); return dispose; },
   };
   t.after(() => {
@@ -166,6 +205,12 @@ function start(t, preferences = {}, options = {}) {
     pending(id, kind, key = 'request-1') {
       const copy = kind === 'approval' ? { reason: 'Нужно разрешение' } : { questions: [{ question: 'Какой вариант?' }] };
       status(id, { pendingInteraction: { sessionId: id, kind, key, ...copy } });
+    },
+    registerSessionStatus() {
+      registered.set('uiSession.sessionStatus', sessionStatus);
+      for (let i = pendingInjects.length - 1; i >= 0; i -= 1) {
+        if (pendingInjects[i]()) pendingInjects.splice(i, 1);
+      }
     },
   };
 }
@@ -502,4 +547,16 @@ test('Журнал: сообщения тестового баннера, воп
   h.status(chat, {running: false});
   assert.deepEqual(routes(h, 'done'), ['background', 'created']);
   assert.doesNotMatch(h.log(), /закрыт/);
+});
+
+test('DSH 0.3.0: подписка на отложенный sub-service uiSession.sessionStatus и совместимость с 0.2.x', t => {
+  const deferred = start(t, {}, { deferSessionStatus: true });
+  deferred.pending('B', 'approval');
+  assert.deepEqual(deferred.tags(), [], 'Пока sub-service не зарегистрирован, ошибок нет и баннер не создаётся');
+  deferred.registerSessionStatus();
+  assert.deepEqual(deferred.tags(), ['dsh-approval:B'], 'После регистрации uiSession.sessionStatus накопленный запрос объявляется');
+
+  const legacy = start(t, {}, { legacySessionStatus: true });
+  legacy.pending('B', 'question');
+  assert.deepEqual(legacy.tags(), ['dsh-question:B'], 'В DSH 0.2.x продолжает работать чтение поля uiSession.sessionStatus');
 });

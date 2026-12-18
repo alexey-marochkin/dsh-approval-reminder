@@ -166,7 +166,7 @@ If you heard only sound, use the [notification log](#notification-log) to find o
 
 | Concern | Approach |
 | --- | --- |
-| Where the state comes from | Subscribe to the client's `uiSession.sessionStatus` (a plain `getSnapshot` / `subscribe` observable): approvals are `pendingInteraction.kind === 'approval'`, questions are `'question'` / `'plan-review'` (a `review` card that only replays history is skipped), completions are the `running` `true → false` transition |
+| Where the state comes from | Subscribe to the client's `uiSession.sessionStatus` (a plain `getSnapshot` / `subscribe` observable): approvals are `pendingInteraction.kind === 'approval'`, questions are `'question'` / `'plan-review'` (a `review` card that only replays history is skipped), completions are the `running` `true → false` transition. Since DSH 0.3.0 it is a Cordis **sub-service** registered by `@deepseek-ai/dsh-client-ui-session-status`, so the plugin explicitly injects `'uiSession.sessionStatus'` while keeping fallback support for reading `uiSession.sessionStatus` on DSH 0.2.x. |
 | When to announce | For each event, check three conditions: its chat is selected, the tab is visible and the window has focus. Only when all three hold is the desktop notification suppressed. Pending requests are checked again when the chat, focus or visibility changes. A desktop notification is not sent twice, and returning to its chat does not replay the chime. |
 | Browser notification tags | Questions, approvals and completions use short tags, stable for each combination of type and chat. A new notification of the same type for the same chat can replace an old one without including a long chat ID in the system tag. The click handler uses the full chat ID, not the tag. |
 | Questions and approvals | Browser notifications use `requireInteraction: true` while the request is pending. |
@@ -275,7 +275,7 @@ Listing requirements: `package.json` declares `dsh.bundle`, the repository is at
 
 ## Version and changelog
 
-This guide describes version **0.10.0** of the fork. See [CHANGELOG.md](CHANGELOG.md) for the version history.
+This guide describes version **0.10.2** of the fork. See [CHANGELOG.md](CHANGELOG.md) for the version history.
 
 This repository is a fork of [In-clude/dsh-approval-reminder](https://github.com/In-clude/dsh-approval-reminder) with a Russian UI localization and Russian documentation (since 0.8.0).
 
