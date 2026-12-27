@@ -4,7 +4,8 @@ import { registerActivation } from './windows-activation.mjs';
 import { registerNativeRoute } from './native-route.mjs';
 import { startNative } from './native-runtime.mjs';
 
-// Проверяет доступность базовых механизмов контекста DSH и записывает статус в __DEVOS_API_HEALTH__.
+/** Проверяет доступность базовых механизмов контекста DSH и записывает статус в __DEVOS_API_HEALTH__.
+ * @param {unknown} ctx */
 function reportReminderApiHealth(ctx) {
   const c = /** @type {any} */ (ctx);
   const handles = [
